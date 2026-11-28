@@ -19,14 +19,14 @@
   --hud-ink: #f3e7cc;
   --radius: 14px;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --font: "EB Garamond", "Noto Serif SC", "Noto Serif TC", Georgia, serif;
+  --font: "Inter", "Noto Sans SC", "Noto Sans TC", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --head: "Cinzel", "Noto Serif SC", "Noto Serif TC", Georgia, serif;
-  --fs: 18px;
+  --fs: 17px;
 }
-html[lang="zh-CN"] { --font: "Noto Serif SC", "EB Garamond", serif; --head: "Noto Serif SC", "Cinzel", serif; }
-html[lang="zh-TW"] { --font: "Noto Serif TC", "EB Garamond", serif; --head: "Noto Serif TC", "Cinzel", serif; }
-body[data-size="s"] { --fs: 16px; }
-body[data-size="l"] { --fs: 21px; }
+html[lang="zh-CN"] { --font: "Inter", "Noto Sans SC", system-ui, sans-serif; --head: "Noto Serif SC", "Cinzel", serif; }
+html[lang="zh-TW"] { --font: "Inter", "Noto Sans TC", system-ui, sans-serif; --head: "Noto Serif TC", "Cinzel", serif; }
+body[data-size="s"] { --fs: 15px; }
+body[data-size="l"] { --fs: 20px; }
 
 body[data-style="ledger"] {
   --bg: #2b2620; --bg2: #3a332a;
@@ -72,7 +72,7 @@ small { color: var(--ink-soft); }
 
 /* ---------------- buttons */
 .btn {
-  font: inherit; font-family: var(--head); font-size: 0.95em; letter-spacing: 0.03em;
+  font: inherit; font-family: var(--font); font-size: 0.95em; font-weight: 500;
   border: 1px solid var(--accent); background: linear-gradient(180deg, var(--accent2), var(--accent));
   color: #fff8ea; padding: 0.6em 1.2em; border-radius: 999px; cursor: pointer;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25); transition: transform 0.12s, filter 0.12s;
@@ -152,7 +152,7 @@ body[data-style="glass"] .seg button.on { color: #03161d; }
 body[data-style="ancient"] .card { background: radial-gradient(ellipse at 30% 0%, #f6ead0, var(--paper) 55%, var(--paper2)); }
 body[data-style="ledger"] .card { background-image: repeating-linear-gradient(180deg, transparent 0 31px, rgba(90, 120, 160, 0.12) 31px 32px), linear-gradient(180deg, var(--paper), var(--paper2)); }
 body[data-style="glass"] .card { backdrop-filter: blur(10px); }
-.kicker { font-family: var(--head); font-size: 0.78em; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
+.kicker { font-family: var(--font); font-weight: 600; font-size: 0.78em; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
 .story { font-size: 1.05em; }
 .lead { font-size: 1.1em; }
 .stage.fade .card { animation: rise 0.45s ease; }
@@ -238,8 +238,8 @@ body[data-style="glass"] .modal, body[data-style="glass"] .drawer { background: 
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 @media (max-width: 480px) {
-  :root { --fs: 17px; }
-  body[data-size="l"] { --fs: 19px; }
+  :root { --fs: 16px; }
+  body[data-size="l"] { --fs: 18px; }
   .card { padding: 1em; }
   h2 { font-size: 1.35em; }
   .pic.square.small { width: 100px; }
