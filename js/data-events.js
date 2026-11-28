@@ -1,0 +1,408 @@
+/* Humanitas — Random event library (GDD §9).
+ * Event: id, era [min,max], w (base weight), hz (hazard key, weighted by environment/climate/geology),
+ * c (condition), kind (good|bad|neutral), cat (disaster|disease|war|social|econ|luck|eco|break|climate),
+ * img, t (title), x (text), fx (effects, applied automatically) or opts (response choices).
+ * Negative pop in disaster events is scaled by disaster resistance; in disease events by health and immunity.
+ */
+(function () {
+  "use strict";
+  const H = window.H, L = H.L;
+  const { has, tag, sys } = H.Cond;
+  const E = [];
+  const add = e => E.push(e);
+
+  // ============================================================ Natural disasters (§9.1)
+  add({ id: "flood", era: [0, 9], w: 6, hz: "flood", kind: "bad", cat: "disaster", img: "G01", t: L("River flood", "河水泛滥"),
+    x: L("The river rises for nine days and spreads across the lowlands. When it falls back, it leaves fresh silt behind.", "河水连涨九天，漫过了低地。退水之后，留下了一层新鲜的淤泥。"),
+    opts: [
+      { t: L("Flee to the high ground", "逃往高地"), fx: { pop: [-0.04, -0.01], timed: [{ k: "food", v: 0.2, n: 1 }] } },
+      { t: L("Save the stores and the fields", "抢救粮仓与田地"), fx: { pop: [-0.08, -0.02], famine: 0, timed: [{ k: "food", v: 0.25, n: 1 }], stab: 3 } }
+    ] });
+  add({ id: "bigflood", era: [1, 9], w: 2, hz: "bigflood", kind: "bad", cat: "disaster", img: "G02", t: L("The river changes course", "大河改道"),
+    x: L("In a single night of rain the river tears a new channel across the plain. Whole settlements are left on the wrong side of the water.", "一夜暴雨，大河在平原上冲出一条新河道。整片聚落被留在了河水的另一边。"),
+    opts: [
+      { t: L("Move the settlements to the new river", "把聚落迁到新河岸"), fx: { pop: [-0.06, -0.02], prosp: -0.1, stab: -3 } },
+      { t: L("Dig canals to win the river back", "开挖运河，把河水引回来"), c: s => s.era >= 2, lock: L("Needs the Bronze Age", "需要青铜时代"), fx: { prosp: -0.15, focus: { Con: 1.1 } } }
+    ] });
+  add({ id: "drought", era: [0, 9], w: 6, hz: "drought", kind: "bad", cat: "disaster", img: "G03", t: L("Drought", "旱灾"),
+    x: L("The rains do not come. The river shrinks to a muddy trickle and the fields crack under a white sky.", "雨季没有到来。河流缩成一道泥泞的细流，白晃晃的天空下，田地龟裂。"),
+    fx: s => ({ pop: [-0.06, -0.02], famineHit: [0.2, 0.4], stab: -5, flag: s.era >= 1 ? "droughtMigrants" : null }) });
+  add({ id: "monsoon", era: [1, 9], w: 4, hz: "monsoon", kind: "bad", cat: "disaster", img: "G03", t: L("The monsoon fails", "季风未至"),
+    x: L("The great rains never arrive. The paddies dry out in the fields.", "大雨始终没有来。稻田在田间干涸。"),
+    fx: { famineHit: [0.3, 0.5], pop: [-0.15, -0.05], stab: -5 } });
+  add({ id: "quake", era: [0, 9], w: 4, hz: "quake", kind: "bad", cat: "disaster", img: "G04", t: L("Earthquake", "地震"),
+    x: L("The ground heaves and splits. Walls fall, and dust rises over the settlement.", "大地隆起、开裂。墙垣倒塌，尘土在聚落上空升起。"),
+    fx: s => ({ pop: s.era <= 1 ? [-0.03, -0.01] : [-0.1, -0.02], prosp: s.era >= 2 ? -0.08 : 0, stab: -3 }) });
+  add({ id: "eruption", era: [0, 9], w: 2, hz: "eruption", kind: "bad", cat: "disaster", img: "G05", t: L("Volcanic eruption", "火山喷发"),
+    x: L("The mountain wakes with a roar. Ash turns day into night and rivers of fire run down to the sea.", "大山轰然苏醒。火山灰把白昼变成黑夜，火河一路流向大海。"),
+    opts: [
+      { t: L("Evacuate by boat and by foot", "乘船、徒步撤离"), fx: { pop: [-0.12, -0.04], eco: -8, queue: [{ ev: "ash_soil", d: [2, 4], p: 1 }] } },
+      { t: L("Shelter and protect the homes", "就地躲避，保护家园"), fx: { pop: [-0.3, -0.08], eco: -8, stab: 3, queue: [{ ev: "ash_soil", d: [2, 4], p: 1 }] } }
+    ] });
+  add({ id: "ash_soil", era: [0, 9], w: 0, kind: "good", cat: "luck", img: "G05", t: L("Black, fertile ash", "肥沃的黑色火山灰"),
+    x: L("Where the ash fell, the crops now grow faster than anyone remembers.", "火山灰落下的地方，庄稼长得比任何人记忆中都快。"), fx: { food: 0.05, eco: 3 } });
+  add({ id: "tsunami", era: [0, 9], w: 2, hz: "tsunami", kind: "bad", cat: "disaster", img: "G06", t: L("Tsunami", "海啸"),
+    x: L("The sea pulls back far beyond the beach. Then a wall of water rises on the horizon.", "海水退到了海滩远处。随后，地平线上升起一道水墙。"),
+    opts: [
+      { t: L("Run uphill, leave everything", "往山上跑，什么都不要了"), fx: { pop: [-0.1, -0.04], prosp: -0.1 } },
+      { t: L("Move the villages to the terraces for good", "把村落永久迁到高处台地"), fx: { pop: [-0.12, -0.05], prosp: -0.12, tag: "wave_wary", focus: { Con: 1.1 } } }
+    ] });
+  add({ id: "cyclone", era: [0, 9], w: 4, hz: "cyclone", kind: "bad", cat: "disaster", img: "G07", t: L("Tropical cyclone", "热带气旋"),
+    x: L("A spiral of black cloud fills the sky. Wind flattens the trees and waves smash the boats in the harbour.", "黑云旋转着布满天空。狂风刮倒树木，巨浪拍碎港湾里的船只。"),
+    fx: { pop: [-0.05, -0.01], famineHit: [0.1, 0.2], prosp: -0.05 } });
+  add({ id: "wildfire", era: [0, 9], w: 4, hz: "wildfire", kind: "bad", cat: "disaster", img: "G08", t: L("Wildfire", "野火"),
+    x: L("A wall of flame sweeps across the dry grass at dusk. Animals flee before it.", "黄昏时分，一道火墙席卷干枯的草原。动物在火前四散奔逃。"),
+    fx: s => ({ famineHit: tag(s, "land_shapers") ? [0.03, 0.08] : [0.1, 0.2], eco: -5, stab: -3 }) });
+  add({ id: "winter", era: [0, 9], w: 4, hz: "winter", kind: "bad", cat: "disaster", img: "G09", t: L("Severe winter", "严冬"),
+    x: L("Snow buries the settlement up to the roofs. The river freezes, and the herds die standing in the fields.", "大雪把聚落埋到屋顶。河流冰封，牲畜冻死在原野上。"),
+    fx: s => ({ pop: has(s, "hide_clothing") ? [-0.04, -0.01] : [-0.08, -0.02], famineHit: [0.1, 0.2] }) });
+  add({ id: "landslide", era: [0, 9], w: 3, hz: "landslide", kind: "bad", cat: "disaster", img: "G10", t: L("Landslide", "山体滑坡"),
+    x: L("After days of rain, a whole mountainside slides into the valley.", "连日大雨之后，整片山坡滑进了山谷。"),
+    fx: s => ({ pop: [-0.04, -0.01], prosp: -0.03, scaleTag: s.mods.landslide || 0 }) });
+  add({ id: "glof", era: [0, 9], w: 2, hz: "glof", kind: "bad", cat: "disaster", img: "G11", t: L("The glacial lake bursts", "冰川湖溃决"),
+    x: L("The ice dam gives way without warning. A wall of milky water and ice tears down the valley.", "冰坝毫无预兆地崩塌。一道夹着冰块的乳白色洪流冲下山谷。"),
+    fx: { pop: [-0.12, -0.03], prosp: -0.05 } });
+  add({ id: "locusts", era: [1, 9], w: 4, hz: "locusts", kind: "bad", cat: "disaster", img: "G12", t: L("Locusts", "蝗灾"),
+    x: L("A living cloud darkens the sky and descends on the fields. By evening, nothing green is left.", "一片活的云遮暗了天空，扑向田野。到傍晚，绿色荡然无存。"),
+    fx: s => ({ famineHit: has(s, "green_rev") ? [0.05, 0.1] : [0.3, 0.6], stab: -3 }) });
+  add({ id: "sandstorm", era: [0, 9], w: 3, hz: "sandstorm", kind: "bad", cat: "disaster", img: "G13", t: L("Sandstorm", "沙尘暴"),
+    x: L("A wall of sand rolls in from the desert. When it passes, fields lie buried under new dunes.", "一道沙墙从沙漠滚滚而来。它过去之后，田地被埋在新的沙丘下。"),
+    fx: { K: -0.03, famineHit: [0.1, 0.2], eco: -3 } });
+  add({ id: "sinkhole", era: [0, 9], w: 3, hz: "sinkhole", kind: "bad", cat: "disaster", img: "G10", t: L("The ground opens", "地陷"),
+    x: L("With a crack like thunder, a cave roof collapses and the ground swallows a field.", "一声雷鸣般的巨响，洞顶坍塌，大地吞没了一片田。"),
+    fx: { pop: [-0.01, -0.003], prosp: -0.02 } });
+  add({ id: "salinization", era: [1, 9], w: 0, kind: "bad", cat: "eco", img: "G03", t: L("Salt in the fields", "盐碱化"),
+    x: L("A white crust covers the irrigated fields. Year by year the harvest shrinks.", "灌溉过的田地上覆盖了一层白色的盐壳。收成一年比一年少。"),
+    opts: [
+      { t: L("Dig drains and change crops", "挖排水沟、改种作物"), fx: { food: -0.1, prosp: -0.05, eco: -5 } },
+      { t: L("Keep farming as before", "照旧耕种"), fx: { food: -0.25, eco: -10 } }
+    ] });
+
+  // ============================================================ Long-term climate (§9.2)
+  add({ id: "ice_age", era: [0, 0], w: 2, kind: "bad", cat: "climate", img: "G14", t: L("The ice advances", "冰期推进"),
+    x: L("Each winter is longer than the last. The ice creeps south, and the herds go with it.", "每个冬天都比上一个更长。冰川向南推进，兽群也随之南迁。"),
+    opts: [
+      { t: L("Follow the herds south", "随兽群南迁"), fx: { pop: -0.05, disaster: -0.05, flag: "strangersArrived" } },
+      { t: L("Stay and endure the cold", "留下来忍受严寒"), fx: { pop: [-0.15, -0.05], focus: { Tool: 1.1 }, tech: "hide_clothing" } }
+    ] });
+  add({ id: "optimum", era: [0, 1], w: 3, kind: "good", cat: "climate", img: "I12", t: L("A warm, wet age", "温暖湿润的时期"),
+    x: L("The world warms. Rains are reliable and wild grain grows thick by the river.", "世界变暖了。雨水准时，野生谷物在河边长得茂盛。"), fx: { food: 0.08, focus: { Agr: 1.15 } } });
+  add({ id: "long_drought", era: [1, 3], w: 1.5, hz: "drought", kind: "bad", cat: "climate", img: "G03", t: L("A drought of centuries", "长达数百年的干旱"),
+    x: L("Not one dry year but a dry age. Irrigation states falter, and hungry nomads look at your fields.", "不是一个干旱的年头，而是一个干旱的时代。灌溉国家摇摇欲坠，饥饿的游牧民盯上了你的田地。"),
+    fx: { food: -0.08, stab: -5, prosp: -0.1, queue: [{ ev: "war_nomads", d: [1, 3], p: 0.6 }] } });
+  add({ id: "cold_spell", era: [0, 9], w: 1, c: s => s.geo !== "G1", kind: "bad", cat: "climate", img: "G09", t: L("The year without summer", "没有夏天的一年"),
+    x: L("A distant eruption veils the sun. Snow falls in summer and the harvest fails.", "远方的一次火山喷发遮住了太阳。夏天下了雪，庄稼歉收。"), fx: { famineHit: [0.2, 0.35], stab: -3 } });
+  add({ id: "little_ice_age", era: [4, 5], w: 2, kind: "bad", cat: "climate", img: "G09", t: L("A little ice age", "小冰期"),
+    x: L("Rivers freeze that never froze before. Famine and unrest follow, but so do new farming ideas.", "从未结冰的河流冻上了。饥荒与动荡接踵而至，新的农耕办法也随之出现。"),
+    fx: { famineHit: [0.1, 0.25], stab: -5, focus: { Agr: 1.2 } } });
+  add({ id: "warming_start", era: [6, 9], w: 4, c: s => !s.flags.warming && s.eco < 40, kind: "bad", cat: "climate", img: "G15", t: L("The world is warming", "世界正在变暖"),
+    x: L("Scientists show that the smoke of a century has begun to warm the whole world. Storms will grow stronger and the seas will rise.", "科学家证明，一个世纪的烟尘已经开始让整个世界变暖。风暴会更猛烈，海平面会上升。"),
+    fx: s => ({ flag: "warming", disaster: 0.2, K: (H.ENVS[s.env].coast ? -0.05 : 0) }) });
+  add({ id: "sea_rise", era: [7, 9], w: 3, c: s => s.flags.warming && H.ENVS[s.env].coast, kind: "bad", cat: "climate", img: "G15", t: L("The sea comes in", "海水漫进来了"),
+    x: L("A spring tide floods the lower streets of the coastal cities, and this time the water does not fully recede.", "一场大潮淹没了沿海城市的低洼街道，这一次，海水没有完全退去。"),
+    opts: [
+      { t: L("Build sea walls", "修建海堤"), fx: { prosp: -0.1 } },
+      { t: L("Move inland", "向内陆迁移"), fx: { K: -0.05, stab: -5 } }
+    ] });
+
+  // ============================================================ Epidemics (§9.3)
+  add({ id: "fever", era: [0, 9], w: 4, hz: "fever", kind: "bad", cat: "disease", imm: "immFever", img: "G16", t: L("Fever of the wetlands", "湿地热病"),
+    x: L("Every wet season brings the shaking fever. Healers boil bitter bark over the fire.", "每个雨季都带来让人发抖的热病。医者在火上熬着苦涩的树皮。"),
+    fx: s => ({ pop: [-0.08, -0.02], rpMed: true, tag: "fever_hardened", eco: 0 }) });
+  add({ id: "zoonosis", era: [1, 9], w: 2, c: s => has(s, "animal_dom") && s.pop > 1000, kind: "bad", cat: "disease", imm: "immPox", img: "G17", t: L("The animal pox", "牲畜传来的天花"),
+    x: L("A pox that first appeared in the herds now spreads from house to house.", "一种最早出现在畜群中的痘病，如今挨家挨户地蔓延。"),
+    opts: [
+      { t: L("Isolate the sick", "隔离病人"), fx: { pop: [-0.15, -0.06], tag: "pox_survivors", rpMed: true } },
+      { t: L("Pray and make offerings", "祈祷并献祭"), fx: { pop: [-0.25, -0.1], zeal: 10, stab: 3, tag: "pox_survivors", rpMed: true } }
+    ] });
+  add({ id: "influenza", era: [1, 9], w: 2, c: s => has(s, "animal_dom"), kind: "bad", cat: "disease", imm: "immFlu", img: "G17", t: L("Influenza", "流行性感冒"),
+    x: L("A fever with a cough sweeps through the villages in winter.", "一场伴着咳嗽的高烧在冬天席卷了村落。"),
+    fx: { pop: [-0.08, -0.02], rpMed: true, tag: "cough_survivors" } });
+  add({ id: "contact_cough", era: [0, 2], w: 0, kind: "bad", cat: "disease", imm: "immFlu", img: "G17", t: L("A cough from the strangers' camp", "陌生人营地传来的咳病"),
+    x: L("A few days after the meeting, a cough spreads through the band.", "会面几天之后，咳嗽在群体里传开了。"), fx: { pop: [-0.1, -0.04], rpMed: true, tag: "cough_survivors" } });
+  add({ id: "plague", era: [2, 6], w: 2.5, c: s => s.pop > 1e5 && (s.econ.includes("trade_routes") || s.era >= 3), kind: "bad", cat: "disease", imm: "immPlague", img: "G17", t: L("Plague", "瘟疫"),
+    x: L("Rats came with the grain ships. Now the plague moves through the cities faster than the news of it.", "老鼠随运粮船而来。如今瘟疫在城市间蔓延，比消息传得还快。"),
+    opts: [
+      { t: L("Quarantine ports and close the gates", "封锁港口，关闭城门"), c: s => s.era >= 3, lock: L("Needs the Classical Age", "需要古典时代"), fx: { pop: [-0.2, -0.1], prosp: -0.15, tag: "plague_survivors", flag: "plagueHit", rpMed: true } },
+      { t: L("Flee the cities", "逃离城市"), fx: { pop: [-0.3, -0.15], prosp: -0.1, tag: "plague_survivors", flag: "plagueHit", rpMed: true } },
+      { t: L("Burn the dead and pray", "焚烧死者并祈祷"), fx: { pop: [-0.4, -0.15], zeal: 10, tag: "plague_survivors", flag: "plagueHit", rpMed: true } }
+    ] });
+  add({ id: "cholera", era: [3, 7], w: 2, c: s => s.pop > 5e6 && !tag(s, "public_health"), kind: "bad", cat: "disease", img: "G18", t: L("Cholera", "霍乱"),
+    x: L("People queue at the public pump, and by evening many are sick. A doctor points at the water.", "人们在公共水泵前排队，到了傍晚很多人病倒了。一位医生指着那口水。"),
+    fx: { pop: [-0.12, -0.04], rpMed: true, flag: "cholera" } });
+  add({ id: "tb", era: [3, 7], w: 1.5, c: s => s.pop > 1e6 && !has(s, "antibiotics"), kind: "bad", cat: "disease", img: "G18", t: L("The wasting sickness", "消耗病"),
+    x: L("A slow cough settles in the crowded tenements, taking the young and the strong.", "一种缓慢的咳病在拥挤的出租屋里扎下根来，带走年轻力壮的人。"),
+    fx: { timed: [{ k: "growth", v: -0.05, n: 3 }], rpMed: true } });
+  add({ id: "imported_epidemic", era: [2, 7], w: 1.5, c: s => s.rivals.some(r => r.met), kind: "bad", cat: "disease", img: "G17", t: L("A sickness from abroad", "外来的疾病"),
+    x: L("Traders from a distant land bring a disease no one here has ever seen.", "来自远方的商人带来了一种这里从未见过的疾病。"),
+    fx: s => ({ pop: s.flags.isolated ? [-0.5, -0.2] : [-0.2, -0.05], rpMed: true, stab: -5 }) });
+  add({ id: "pandemic", era: [8, 9], w: 2, kind: "bad", cat: "disease", img: "G19", t: L("A novel pandemic", "新型大流行"),
+    x: L("A new virus crosses the world in weeks on passenger jets. Hospitals fill and streets empty.", "一种新病毒乘着客机在几周内传遍全球。医院人满为患，街道空无一人。"),
+    opts: [
+      { t: L("Strict lockdown", "严格封锁"), fx: { pop: -0.003, prosp: -0.15, stab: -5, rpMed: true } },
+      { t: L("Targeted measures and fast vaccines", "精准防控与快速疫苗"), fx: { pop: -0.008, prosp: -0.05, rpMed: true } },
+      { t: L("Keep the economy open", "保持经济开放"), fx: { pop: -0.02, prosp: -0.02, stab: -5 } }
+    ] });
+
+  // ============================================================ Invasions & conflicts (§9.4, §15) — resolved by stance
+  const W = (id, era, w, c, img, str, t, x, extra) => add(Object.assign({ id, era, w, c, img, kind: "bad", cat: "war", war: { str: str }, t, x }, extra || {}));
+  W("war_raid", [0, 3], 4, s => s.flags.settled || s.era >= 1, "H01", 0.6, L("Raiders at the village", "劫掠者来袭"),
+    L("A band of raiders with spears and torches comes for the granaries at night.", "一群手持长矛和火把的劫掠者趁夜扑向粮仓。"), { war: { str: 0.6, raid: true } });
+  W("war_nomads", [1, 6], 3, s => (s.env === "E9" || s.clim === "C5" || s.flags.droughtMigrants) && s.era >= 1 && !tag(s, "herders"), "H02", 1.3, L("Horse archers from the steppe", "草原来的骑射手"),
+    L("A vast host of mounted archers rides out of the grasslands. Their arrows fall like rain.", "一支庞大的骑射大军从草原驰来，箭如雨下。"), { war: { str: 1.3, mounted: true } });
+  W("war_sea", [2, 4], 3, s => H.ENVS[s.env].coast, "H03", 1.0, L("Sea raiders", "海上劫掠者"),
+    L("Long ships with striped sails appear out of the morning mist.", "挂着条纹帆的长船从晨雾中出现。"), { war: { str: 1.0 } });
+  W("war_mountain", [1, 4], 2, s => s.env !== "E3", "H01", 0.9, L("Mountain tribes descend", "山地部落下山了"),
+    L("Hardy tribes from the mountains raid the border villages and vanish back into the passes.", "强悍的山地部落袭击边境村落，又消失在山口里。"), { war: { str: 0.9 } });
+  W("war_chariots", [2, 2], 2, s => !has(s, "chariot"), "H04", 1.3, L("Charioteer invaders", "战车入侵者"),
+    L("Strangers on two-wheeled war chariots sweep across the plain toward the cities.", "驾着双轮战车的陌生人席卷平原，冲向城市。"), { war: { str: 1.3, gift: "chariot" } });
+  W("war_iron", [2, 3], 2, s => !has(s, "iron"), "H05", 1.3, L("Iron-armed invaders", "铁甲入侵者"),
+    L("Ranks of soldiers in iron helmets march down the road. Bronze blades break against their shields.", "戴着铁盔的士兵列队沿路行进。青铜刀刃砍在他们的盾牌上纷纷折断。"), { war: { str: 1.3, gift: "iron", res: "iron" } });
+  W("war_rival", [2, 9], 3, s => s.rivals.some(r => r.met && r.rel <= 1), "H05", 1.0, L("War with a rival", "与对手开战"),
+    L("A rival state masses its army on the border and demands land.", "一个敌对国家在边境集结军队，索要土地。"), { war: { str: 1.0, rival: true } });
+  W("war_gunpowder", [4, 5], 2, s => !has(s, "cannon"), "H06", 1.6, L("A gunpowder army", "火药大军"),
+    L("Heavy cannon are dragged before the walls. The old stones will not hold for long.", "沉重的火炮被拖到城墙前。古老的石墙撑不了多久了。"), { war: { str: 1.6, noWalls: true, gift: "cannon" } });
+  W("war_colonial", [5, 6], 3, s => s.rivals.some(r => r.met && r.era > s.era), "H07", 2.5, L("A colonial expedition", "殖民远征"),
+    L("A fleet of tall warships drops anchor in the bay. Their guns point at the shore.", "一支高大的战舰队在海湾下锚，炮口对准岸边。"), { war: { str: 2.5, colonial: true } });
+  W("great_war", [6, 7], 1.5, null, "H08", 1.1, L("A great-power war", "列强大战"),
+    L("Alliances drag nation after nation into a war fought with machines.", "同盟体系把一个又一个国家拖进了一场机器之战。"), { war: { str: 1.1, great: true } });
+  add({ id: "cyber", era: [8, 9], w: 2, kind: "bad", cat: "war", img: "H09", t: L("Cyberattack", "网络攻击"),
+    x: L("City by city the lights go out. Someone is inside the grid.", "一座城市接一座城市地停电了。有人入侵了电网。"),
+    opts: [
+      { t: L("Invest in cyber-defence", "投资网络防御"), fx: { prosp: -0.05, focus: { Info: 1.1 } } },
+      { t: L("Strike back", "反击"), fx: { prosp: -0.08, stab: 3, rel: -1 } }
+    ] });
+
+  // ============================================================ Nuclear (§9.4.2)
+  add({ id: "nuke_umbrella", era: [6, 7], w: 0, kind: "neutral", cat: "war", img: "H12", t: L("An invitation under the nuclear umbrella", "核保护伞的邀请"),
+    x: L("Your ally {rival} has built the bomb, and offers you its protection, if you join its bloc.", "你的盟友{rival}造出了原子弹，表示愿意保护你，只要你加入它的阵营。"),
+    opts: [
+      { t: L("Accept the umbrella", "接受保护伞"), fx: { flag: ["umbrella", "bloc"], def: 0.3, stab: 3 } },
+      { t: L("Decline", "婉拒"), fx: { relRival: -1 } }
+    ] });
+  add({ id: "nuke_deterrence", era: [6, 7], w: 0, kind: "bad", cat: "war", img: "H11", t: L("Nuclear deterrence", "核威慑"),
+    x: L("{rival} has the bomb and you do not. The balance of fear tilts against you.", "{rival}拥有原子弹，而你没有。恐惧的天平向对方倾斜。"),
+    opts: [
+      { t: L("Race to build our own", "竞相研制我们自己的核弹"), fx: { flag: "nukeRace", prospT: -0.005, stabT: -0.5, focus: { Wpn: 1.5, Enr: 1.5 } } },
+      { t: L("Live with it", "接受现状"), fx: { stabT: -0.5 } },
+      { t: L("Accept its umbrella", "接受其核保护伞"), c: s => s.nukeOffer, lock: L("No offer was made", "对方未发出邀请"), fx: { flag: ["umbrella", "bloc"], relRival: 2 } }
+    ] });
+  add({ id: "nuke_ultimatum", era: [6, 9], w: 0, kind: "bad", cat: "war", img: "H13", t: L("Nuclear ultimatum", "核最后通牒"),
+    x: L("A sealed letter from {rival}: submit, or your cities will burn.", "{rival}送来一封封缄的信：屈服，否则你的城市将化为灰烬。"),
+    opts: [
+      { t: L("Submit", "屈服"), fx: { stab: -30, prosp: -0.3, flag: "vassal", system: null } },
+      { t: L("Shelter under an ally's umbrella", "躲入盟友的核保护伞"), c: s => s.rivals.some(r => r.nuke && r.rel === 3), lock: L("No nuclear ally", "没有拥核盟友"), fx: { flag: ["umbrella", "bloc"] } },
+      { t: L("Race to build our own bomb", "抢先造出我们自己的核弹"), fx: { flag: ["nukeRace", "preemptRisk"], focus: { Wpn: 2, Enr: 2 } } },
+      { t: L("Defy them", "拒不屈服"), fx: { defy: true } }
+    ] });
+  add({ id: "nuke_standoff", era: [7, 9], w: 1.5, c: s => s.rivals.some(r => r.nuke && r.rel <= 1), kind: "bad", cat: "war", img: "H11", t: L("Nuclear standoff", "核对峙"),
+    x: L("Missiles are moved to the border. Both sides are one order away from the end of the world.", "导弹被运到了边境。双方都只差一道命令，就会迎来世界末日。"),
+    opts: [
+      { t: L("Open a hotline and de-escalate", "开通热线，缓和局势"), fx: { stab: 3, relRival: 1 } },
+      { t: L("Stand firm", "寸步不让"), fx: { brink: 0.08, stab: 5, mil: 0.05 } }
+    ] });
+  add({ id: "reactor", era: [7, 9], w: 1, c: s => s.flags.nuclearPower || has(s, "nuclear_power"), kind: "bad", cat: "disaster", img: "H11", t: L("Reactor accident", "核反应堆事故"),
+    x: L("A reactor overheats and bursts. A cloud drifts over the countryside.", "一座反应堆过热爆炸。一团云飘向乡间。"), fx: { eco: -15, pop: -0.005, stab: -8, prosp: -0.05 } });
+
+  // ============================================================ Breakthroughs (§9.5)
+  add({ id: "meteor_iron", era: [2, 2], w: 1, c: s => has(s, "bronze"), kind: "good", cat: "break", img: "I01", t: L("Iron from the sky", "天降之铁"),
+    x: L("A blazing star falls beyond the hills. In the crater lies a lump of strange dark metal.", "一颗燃烧的星星坠落在山那边。陨坑里躺着一块奇怪的黑色金属。"), fx: { focus: { Tool: 1.3 }, res: "iron" } });
+  add({ id: "native_copper", era: [0, 1], w: 1.5, c: s => ["E3", "E7", "E11"].includes(s.env) && !has(s, "copper_working"), kind: "good", cat: "break", img: "I19", t: L("Native copper", "自然铜"),
+    x: L("A hunter brings back a green-streaked stone that bends instead of breaking.", "一个猎人带回一块带着绿色纹路的石头，它会弯曲而不会碎裂。"), fx: { res: "copper", tech: "copper_working" } });
+  add({ id: "wild_horses", era: [1, 1], w: 1.5, c: s => s.res.horses && tag(s, "herders"), kind: "good", cat: "break", img: "H02", t: L("Wild horses tamed", "驯服了野马"),
+    x: L("A few young herders have learned to sit on the backs of wild horses.", "几个年轻的牧人学会了骑上野马的背。"), fx: { tech: "horse" } });
+  add({ id: "steam_toy", era: [3, 4], w: 1, c: s => tag(s, "academies"), kind: "good", cat: "break", img: "I02", t: L("The steam toy", "蒸汽玩具"),
+    x: L("A scholar's bronze sphere spins on jets of steam. The students laugh, but one of them keeps thinking about it.", "一位学者的青铜球在蒸汽喷射下旋转。学生们笑了，但其中一个人一直在琢磨它。"), fx: { focus: { Enr: 1.3 }, flag: "steamToy" } });
+  add({ id: "star_calc", era: [3, 4], w: 1, c: s => has(s, "astronomy") && has(s, "bronze"), kind: "good", cat: "break", img: "I03", t: L("A geared star calculator", "齿轮星象仪"),
+    x: L("A craftsman builds a box of bronze gears that predicts eclipses.", "一位工匠造出了一个装满青铜齿轮的盒子，能预测日食。"), fx: { focus: { Nav: 1.2, Tool: 1.1 } } });
+  add({ id: "greek_fire", era: [3, 3], w: 0.8, c: s => s.res.oil, kind: "good", cat: "break", img: "I03", t: L("Fire that burns on water", "水上燃烧之火"),
+    x: L("Alchemists learn to make a fire from oil seeps that water cannot put out.", "炼金术士学会了用地表渗出的石油制造一种水也浇不灭的火。"), fx: { mil: 0.1 } });
+  add({ id: "gunpowder_acc", era: [3, 4], w: 0.8, c: s => has(s, "glass") && !has(s, "gunpowder"), kind: "good", cat: "break", img: "I03", t: L("An alchemist's accident", "炼丹意外"),
+    x: L("Searching for an elixir of life, an alchemist mixes saltpetre, sulphur and charcoal, and burns down his workshop.", "一位炼丹师在寻找长生药时，把硝石、硫磺和木炭混在一起，烧掉了自己的作坊。"), fx: { tech: "distillation", focus: { Wpn: 1.2 } } });
+  add({ id: "early_inoc", era: [4, 4], w: 1, c: s => tag(s, "pox_survivors"), kind: "good", cat: "break", img: "I03", t: L("Smallpox inoculation", "天花接种"),
+    x: L("Healers notice that a little matter from a mild pox protects against the deadly kind.", "医者发现，从轻症痘疮中取一点脓液，可以预防致命的天花。"), fx: { health: 0.05, immPox: 0.3 } });
+  add({ id: "genius", era: [0, 9], w: 1.2, c: s => s.stab >= 50, kind: "good", cat: "break", img: "I03", t: L("A genius is born", "天才降生"),
+    x: L("A child who asks questions no one can answer grows up to answer them.", "一个提出无人能答的问题的孩子，长大后亲自给出了答案。"), fx: { freeTech: true } });
+
+  // ============================================================ Social & political (§9.6)
+  add({ id: "succession", era: [1, 6], w: 2, c: s => H.Cond.monarchy(s), kind: "bad", cat: "social", img: "I05", t: L("Succession crisis", "继承危机"),
+    x: L("The ruler has died. Two heirs claim the throne, and the nobles take sides.", "统治者去世了。两位继承人争夺王位，贵族们纷纷站队。"),
+    opts: [
+      { t: L("Back the eldest", "支持长子"), fx: { stab: [-10, -5] } },
+      { t: L("Back the ablest", "支持最有才能者"), fx: { stab: [-15, -5], mil: 0.03 } },
+      { t: L("Let the council choose", "让议会选择"), fx: { stab: -5, inst: "parliament" } }
+    ] });
+  add({ id: "peasant_revolt", era: [1, 7], w: 3, c: s => s.stab < 40, kind: "bad", cat: "social", img: "I06", t: L("Peasant revolt", "农民起义"),
+    x: L("Farmers armed with pitchforks and torches march on the granaries.", "手持草叉和火把的农民向粮仓进发。"),
+    opts: [
+      { t: L("Concede their demands", "答应他们的要求"), fx: { stab: 8, prosp: -0.08 } },
+      { t: L("Suppress them", "镇压"), fx: { pop: -0.02, stab: [-5, 5], mil: -0.03 } },
+      { t: L("Negotiate", "谈判"), fx: { stab: 3, prosp: -0.03 } }
+    ] });
+  add({ id: "slave_revolt", era: [2, 6], w: 0.8, c: s => tag(s, "slave_economy"), kind: "bad", cat: "social", img: "I06", t: L("A great slave revolt", "大规模奴隶起义"),
+    x: L("Thousands of slaves break their chains and take the hills.", "成千上万的奴隶挣脱锁链，占据了山岭。"),
+    opts: [
+      { t: L("Abolish slavery", "废除奴隶制"), fx: { untag: "slave_economy", prosp: -0.1, stab: 5 } },
+      { t: L("Crush the revolt", "镇压起义"), fx: { pop: -0.03, stab: -10, prosp: -0.05 } }
+    ] });
+  add({ id: "prophet", era: [1, 4], w: 3, c: s => !s.religion && s.turnsInEra >= 2, kind: "neutral", cat: "social", img: "I08", t: L("A prophet appears", "先知出现"),
+    x: L("A lone figure stands on a rock at sunrise and speaks of a truth revealed to them. The crowd grows every day.", "一个孤独的身影在日出时站在岩石上，讲述着向他显现的真理。人群一天天壮大。"),
+    fx: { religion: "found", zeal: 15 } });
+  add({ id: "schism", era: [3, 5], w: 1.5, c: s => s.religion && s.zeal >= 40, kind: "bad", cat: "social", img: "I09", t: L("Religious schism", "宗教分裂"),
+    x: L("The faithful split over a single word in the holy texts.", "信众为圣典中的一个词分裂了。"), fx: { stab: -8, zeal: 5 } });
+  add({ id: "heresy_trial", era: [3, 6], w: 3, c: s => s.religion && s.zeal >= 60, kind: "bad", cat: "social", img: "I09", t: L("Heresy trial", "异端审判"),
+    x: L("A scholar stands accused of teaching that the earth moves. The judges wait for your word.", "一位学者被指控宣扬大地在运动。法官们在等你的意见。"),
+    opts: [
+      { t: L("Let the court decide", "让法庭裁决"), fx: { zeal: 3, focus: { Know: 0.9 }, pop: -0.002 } },
+      { t: L("Pardon the scholar", "赦免学者"), fx: { zeal: -5, stab: -5 } }
+    ] });
+  add({ id: "coup", era: [3, 9], w: 2, c: s => (tag(s, "standing_army_t") || s.system === "junta" || s.system === "tyranny") && s.stab < 35, kind: "bad", cat: "social", img: "I05", t: L("Palace coup", "宫廷政变"),
+    x: L("Soldiers surround the palace before dawn. By noon the country has a new ruler.", "黎明前士兵包围了宫殿。到中午，国家已经换了统治者。"),
+    fx: s => ({ system: s.era >= 6 ? "junta" : "tyranny", stab: -10 }) });
+  add({ id: "revolution_ev", era: [4, 8], w: 2, c: s => s.stab < 30 && (has(s, "printing") || s.era >= 5), kind: "bad", cat: "social", img: "I07", t: L("Revolution", "革命"),
+    x: L("Barricades rise in the streets. The palace gates are thrown open.", "街道上筑起了街垒。宫殿大门被推开了。"),
+    fx: s => ({ system: s.era >= 6 ? "liberal_democracy" : (s.era >= 5 ? "parliamentary" : "republic"), timed: [{ k: "stabT", v: -10, n: 2 }, { k: "stabT", v: 4, n: 5 }], tag: "revolutionary", inst: "parliament", counter: "revolutions" }) });
+  add({ id: "strike", era: [6, 8], w: 2, c: s => tag(s, "laissez") || s.ideas.includes("utopian_socialism"), kind: "bad", cat: "social", img: "I10", t: L("General strike", "总罢工"),
+    x: L("Workers lock arms in front of the factory gates. The chimneys go cold.", "工人们手挽手站在工厂大门前。烟囱冷了下来。"),
+    opts: [
+      { t: L("Meet their demands", "满足他们的要求"), fx: { stab: 5, prosp: -0.05, tag: "unions" } },
+      { t: L("Send the police", "派出警察"), fx: { stab: -8 } }
+    ] });
+  add({ id: "populist", era: [8, 9], w: 2, c: s => s.flags.inequality || has(s, "social"), kind: "bad", cat: "social", img: "I11", t: L("A populist wave", "民粹浪潮"),
+    x: L("A sea of glowing phones fills the square. The crowd cheers a leader who promises to tear everything down.", "广场上亮起一片手机的光海。人群为一位承诺推倒一切的领袖欢呼。"),
+    fx: { stab: -8, idea: "populism" } });
+  add({ id: "reform_movement", era: [6, 7], w: 2, kind: "neutral", cat: "social", img: "I10", t: L("A reform movement", "改革运动"),
+    x: L("Societies, petitions and marches call for votes and fair wages.", "各种社团、请愿和游行呼吁选举权与公平工资。"),
+    opts: [
+      { t: L("Extend the vote", "扩大选举权"), fx: { inst: "suffrage", stab: 5 } },
+      { t: L("Refuse", "拒绝"), fx: { stab: -5 } }
+    ] });
+  add({ id: "rebellion", era: [2, 7], w: 0, kind: "bad", cat: "social", img: "I06", t: L("Rebellion in the provinces", "行省叛乱"),
+    x: L("The conquered lands rise up against your governors.", "被征服的土地起来反抗你的总督。"),
+    opts: [
+      { t: L("Grant them autonomy", "给予自治"), fx: { stab: 3, prosp: -0.05 } },
+      { t: L("Send the army", "派遣军队"), fx: { battle: { foe: "rebels", str: 0.7, win: { stab: 5 }, lose: { pop: -0.1, stab: -10 } } } }
+    ] });
+  add({ id: "brain_drain", era: [2, 9], w: 0, kind: "bad", cat: "social", img: "I09", t: L("Brain drain", "人才外流"),
+    x: L("The best scholars quietly leave for freer lands, taking their books with them.", "最优秀的学者悄悄去了更自由的地方，带走了他们的书。"), fx: { focus: { Know: 0.85 }, relRival: 0 } });
+  add({ id: "independence_war", era: [5, 8], w: 0, c: s => tag(s, "colonial"), kind: "bad", cat: "war", img: "H07", t: L("The colonies rise", "殖民地起义"),
+    x: L("The colonies declare independence and raise their own armies.", "殖民地宣布独立，组建了自己的军队。"),
+    opts: [
+      { t: L("Let them go", "放手"), fx: { untag: "colonial", prosp: -0.1, stab: -3 } },
+      { t: L("Fight", "开战"), fx: { battle: { foe: "colonies", str: 0.9, win: { stab: 3 }, lose: { untag: "colonial", prosp: -0.15, stab: -10 } }, counter: "wars" } }
+    ] });
+  add({ id: "fertility_fall", era: [6, 9], w: 0, kind: "neutral", cat: "social", img: "I12", t: L("Smaller families", "家庭变小了"),
+    x: L("Educated parents in the cities choose to have fewer children.", "城市里受过教育的父母选择少生孩子。"), fx: { fert: -1 } });
+  add({ id: "stagnation", era: [7, 9], w: 0, kind: "bad", cat: "econ", img: "I16", t: L("Stagnation", "停滞"),
+    x: L("The plan meets its targets on paper, but the shops are empty.", "计划在纸面上完成了指标，商店里却空空如也。"), fx: { prosp: -0.15, stab: -5 } });
+  add({ id: "privacy_scandal", era: [8, 9], w: 0, kind: "bad", cat: "social", img: "I11", t: L("Privacy scandal", "隐私丑闻"),
+    x: L("Leaked files show that millions of private lives were sold.", "泄露的文件显示，数以百万计的私人生活被出售了。"), fx: { stab: -8, idea: "privacy_movement" } });
+  add({ id: "religious_war", era: [2, 8], w: 0, kind: "bad", cat: "war", img: "H10", t: L("Holy war", "圣战"),
+    x: L("The faithful demand war against the unbelievers. Priests ride among the ranks.", "信众要求向不信者开战。祭司们骑马穿行在军阵之间。"),
+    opts: [
+      { t: L("March to war", "出兵"), fx: { zeal: -25, counter: "wars", battle: { foe: "infidels", str: 1.0, win: { stab: 5, zeal: 10 }, lose: { pop: -0.08, stab: -10 } }, relRival: -1 } },
+      { t: L("Turn on the heretics at home", "转而对付国内的异端"), fx: { zeal: -25, pop: -0.05, stab: -10, focus: { Know: 0.85 } } }
+    ] });
+
+  // ============================================================ Economic (§9.7)
+  add({ id: "harvest", era: [1, 9], w: 4, c: s => s.flags.fields || s.era >= 2, kind: "good", cat: "econ", img: "I12", t: L("Bumper harvest", "大丰收"),
+    x: L("The granaries overflow and the children dance around the last sheaf.", "粮仓满溢，孩子们围着最后一捆麦子跳舞。"), fx: { prosp: 0.1, pop: 0.03, stab: 3 } });
+  add({ id: "trade_partner", era: [1, 9], w: 3, c: s => s.rivals.some(r => r.met && r.rel >= 2), kind: "good", cat: "econ", img: "I13", t: L("A new trading partner", "新的贸易伙伴"),
+    x: L("A caravan from {rival} arrives laden with cloth, spices and ceramics.", "来自{rival}的商队满载布匹、香料与陶瓷而来。"), fx: { prosp: 0.1, techChance: 0.3, relRival: 1 } });
+  add({ id: "trade_collapse", era: [2, 6], w: 1.5, c: s => s.flags.tradeDependence || s.econ.includes("trade_routes"), kind: "bad", cat: "econ", img: "I13", t: L("The trade routes collapse", "贸易路线中断"),
+    x: L("War far away has closed the roads. No tin, no silk and no silver arrive this year.", "远方的战争切断了道路。今年没有锡、没有丝绸，也没有白银运来。"), fx: { prosp: -0.2 } });
+  add({ id: "debasement", era: [3, 6], w: 1.5, c: s => s.econ.includes("currency") && (s.counters.wars || 0) > 0, kind: "bad", cat: "econ", img: "I15", t: L("Debased coins", "货币贬值"),
+    x: L("To pay for the wars, the treasury mixes copper into the silver coins. Prices soar.", "为了支付战争开销，国库在银币里掺铜。物价飞涨。"), fx: { prosp: -0.1, stab: -5 } });
+  add({ id: "silver_flood", era: [4, 6], w: 1.5, c: s => tag(s, "colonial") || s.res.gems, kind: "neutral", cat: "econ", img: "I19", t: L("A flood of silver", "白银涌入"),
+    x: L("Mines and colonies pour silver into the markets. A boom, and then the prices follow.", "矿山与殖民地把白银倾入市场。先是繁荣，接着物价随之上涨。"), fx: { prosp: 0.15, timed: [{ k: "prospT", v: -0.05, n: 3 }] } });
+  add({ id: "bubble", era: [5, 9], w: 1.5, c: s => s.econ.includes("exchange"), kind: "bad", cat: "econ", img: "I15", t: L("The bubble bursts", "泡沫破裂"),
+    x: L("Shares that everyone was buying yesterday are worthless today.", "昨天人人抢购的股票，今天一文不值。"), fx: { prosp: -0.2, stab: -5 } });
+  add({ id: "depression", era: [6, 8], w: 1.5, c: s => tag(s, "laissez") || s.econ.includes("exchange"), kind: "bad", cat: "econ", img: "I16", t: L("The Great Depression", "大萧条"),
+    x: L("Banks fail one after another. Lines for bread stretch around the block.", "银行一家接一家倒闭。领面包的队伍绕着街区排了一圈。"),
+    opts: [
+      { t: L("Spend to create jobs", "政府出资创造就业"), fx: { prospMul: 0.75, econ: "central_bank", stab: -3, flag: "depression" } },
+      { t: L("Let the market correct itself", "让市场自我修正"), fx: { prospMul: 0.6, stab: -10, flag: "depression" } }
+    ] });
+  add({ id: "oil_shock", era: [7, 8], w: 1.5, c: s => !s.res.oil || s.flags.fossil, kind: "bad", cat: "econ", img: "I15", t: L("Oil shock", "石油危机"),
+    x: L("The oil producers cut supply. Queues form at every fuel pump.", "产油国削减了供应。每个加油站前都排起了长队。"), fx: { prosp: -0.15, focus: { Enr: 1.2 }, flag: "oilShock" } });
+  add({ id: "fin_crisis", era: [8, 9], w: 1.5, kind: "bad", cat: "econ", img: "I15", t: L("Financial crisis", "金融危机"),
+    x: L("Complex loans no one understood turn out to be worth nothing.", "没人看得懂的复杂贷款，结果一文不值。"), fx: { prosp: -0.15, stab: -5, flag: "inequality" } });
+  add({ id: "fair", era: [3, 5], w: 2, kind: "good", cat: "econ", img: "I14", t: L("A great trade fair", "盛大的商贸集市"),
+    x: L("Merchants from every land set up their tents in the meadow outside the walls.", "各地的商人在城墙外的草地上支起了帐篷。"), fx: { prosp: 0.08, techChance: 0.2 } });
+
+  // ============================================================ Good fortune (§9.8)
+  add({ id: "migrants", era: [0, 9], w: 2, kind: "good", cat: "luck", img: "I17", t: L("Migrants with new skills", "带来新技艺的移民"),
+    x: L("Travellers with carts and strange tools ask to settle among you.", "带着车马和奇怪工具的旅人请求在你们中间定居。"),
+    opts: [
+      { t: L("Welcome them", "欢迎他们"), fx: { pop: 0.05, techChance: 0.5, stab: -2 } },
+      { t: L("Send them on their way", "请他们离开"), fx: { stab: 2 } }
+    ] });
+  add({ id: "sage", era: [1, 9], w: 1.5, kind: "good", cat: "luck", img: "I03", t: L("A great teacher", "伟大的导师"),
+    x: L("A teacher gathers students from every village. Their words are copied for generations.", "一位导师从各个村落招来学生。他们的话被一代代抄录下来。"), fx: { focus: { Know: 1.15 }, stab: 3, ideaChance: true } });
+  add({ id: "ore_vein", era: [1, 7], w: 2, kind: "good", cat: "luck", img: "I19", t: L("A rich vein of ore", "发现富矿脉"),
+    x: L("Miners break into a gleaming vein that runs deep into the mountain.", "矿工们凿开了一条闪闪发亮、深入山腹的矿脉。"), fx: { newRes: true, prosp: 0.05 } });
+  add({ id: "comet", era: [0, 6], w: 1.5, kind: "neutral", cat: "luck", img: "I18", t: L("A comet", "彗星"),
+    x: L("A star with a burning tail hangs over the valley for forty nights.", "一颗拖着燃烧尾巴的星星在山谷上空悬了四十个夜晚。"),
+    opts: [
+      { t: L("Declare it a good omen", "宣布它是吉兆"), fx: { stab: 10 } },
+      { t: L("Let the priests interpret it", "让祭司来解读"), fx: s => ({ stab: Math.random() < 0.5 ? 10 : -10, zeal: 5 }) }
+    ] });
+  add({ id: "peace_dividend", era: [1, 9], w: 1.5, c: s => s.turn - (s.lastWarTurn || 0) > 8, kind: "good", cat: "luck", img: "I12", t: L("A long peace", "长久的和平"),
+    x: L("A whole generation has grown up without war.", "整整一代人在没有战争的环境中长大。"), fx: s => ({ prosp: 0.1, eco: s.pop < s.K * 0.5 ? 5 : 0 }) });
+  add({ id: "med_break", era: [3, 9], w: 1.5, kind: "good", cat: "luck", img: "I03", t: L("A medical breakthrough", "医学突破"),
+    x: L("Physicians discover a treatment that saves thousands.", "医生们发现了一种拯救成千上万人的疗法。"), fx: { health: 0.05, growth: 0.05 } });
+  add({ id: "whale", era: [0, 1], w: 2, c: s => H.ENVS[s.env].coast || tag(s, "water_people"), kind: "good", cat: "luck", img: "I20", t: L("A whale beaches", "鲸鱼搁浅"),
+    x: L("A whale lies on the beach at the river mouth. There is food for a whole season.", "一头鲸鱼躺在河口的海滩上。足够吃一整季。"), fx: { pop: 0.03, stab: 5 } });
+
+  // ============================================================ Ecology
+  add({ id: "megafauna", era: [0, 1], w: 0, kind: "bad", cat: "eco", img: "G20", t: L("The great beasts are gone", "巨兽消失了"),
+    x: L("The mammoth-like giants that once darkened the plains are no longer seen.", "曾经遮天蔽野的猛犸般的巨兽，再也见不到了。"),
+    fx: s => s.flags.huntLimit ? { food: -0.05 } : { food: -0.15, eco: -10, flag: "megafaunaDecline" } });
+  add({ id: "erosion", era: [1, 6], w: 3, c: s => s.eco < 60 && s.era >= 1, kind: "bad", cat: "eco", img: "G20", t: L("Soil erosion", "水土流失"),
+    x: L("Rain cuts raw gullies into the bare hills and carries the soil into the river.", "雨水在光秃的山坡上冲出一道道沟壑，把泥土带进了河里。"), fx: { K: -0.03, flag: "erosion" } });
+  add({ id: "timber_crisis", era: [3, 6], w: 1, c: s => s.eco < 55, kind: "bad", cat: "eco", img: "G20", t: L("Timber crisis", "木材危机"),
+    x: L("There is no wood left for ships, houses or fuel.", "造船、建房、烧火，都已经没有木头可用了。"), fx: { prosp: -0.1, flag: "erosion" } });
+  add({ id: "smog", era: [6, 9], w: 1.5, c: s => tag(s, "coal_t") || s.era >= 7, kind: "bad", cat: "eco", img: "G21", t: L("Smog", "烟雾"),
+    x: L("A yellow fog settles over the city for a week. Thousands fall ill.", "一场黄雾在城市上空笼罩了一周，成千上万的人病倒。"), fx: { pop: -0.003, eco: -5, counter: "pollution" } });
+  add({ id: "pollution", era: [6, 9], w: 2, c: s => !tag(s, "clean_industry"), kind: "bad", cat: "eco", img: "G21", t: L("A poisoned river", "被污染的河流"),
+    x: L("Pipes pour coloured water into the river. The fishermen pull up empty nets.", "排污管把彩色的水倒进河里。渔夫拉起的都是空网。"), fx: { eco: -5, health: -0.02, counter: "pollution" } });
+  add({ id: "oil_spill", era: [7, 9], w: 1, c: s => H.ENVS[s.env].coast, kind: "bad", cat: "eco", img: "G21", t: L("Oil spill", "石油泄漏"),
+    x: L("A tanker breaks apart offshore. Black waves wash onto the beaches.", "一艘油轮在近海断裂。黑色的浪涌上了海滩。"), fx: { eco: -10, prosp: -0.03, counter: "pollution" } });
+  add({ id: "restoration", era: [6, 9], w: 2, c: s => s.mods.ecoT > 1, kind: "good", cat: "eco", img: "I21", t: L("The forests return", "森林回来了"),
+    x: L("Volunteers plant saplings on the bare hills. Herons stand again in the restored wetlands.", "志愿者在光秃的山坡上种下树苗。苍鹭又站在修复后的湿地里。"), fx: { eco: 5, stab: 3 } });
+
+  // ============================================================ Contact & rivals
+  add({ id: "strangers", era: [0, 1], w: 4, c: s => !s.flags.strangersArrived && s.turn >= 2, kind: "neutral", cat: "luck", img: "I17", t: L("Smoke across the river", "河对岸的炊烟"),
+    x: L("Smoke rises from fires that are not ours. Another people has come.", "那些炊烟不是我们的火堆升起的。另一群人来了。"), fx: { flag: "strangersArrived", contact: true } });
+  add({ id: "rival_contact", era: [1, 9], w: 2.5, c: s => s.rivals.some(r => !r.met), kind: "neutral", cat: "luck", img: "I13", t: L("A new people", "新的族群"),
+    x: L("Travellers bring word of {rival}, a people beyond the hills.", "旅人带来了{rival}的消息，那是住在山那边的一个族群。"), fx: { contact: true } });
+  add({ id: "alliance_offer", era: [2, 9], w: 2, c: s => s.rivals.some(r => r.met && r.rel === 2), kind: "neutral", cat: "social", img: "I13", t: L("An offer of alliance", "结盟的提议"),
+    x: L("Envoys from {rival} propose a treaty of friendship, sealed by marriage.", "{rival}的使节提议缔结友好条约，以联姻为盟。"),
+    opts: [
+      { t: L("Accept", "接受"), fx: { relRival: 1, stab: 3 } },
+      { t: L("Decline politely", "婉言谢绝"), fx: {} }
+    ] });
+  add({ id: "border_tension", era: [2, 9], w: 2, c: s => s.rivals.some(r => r.met && r.rel <= 1), kind: "bad", cat: "war", img: "H05", t: L("Border tension", "边境紧张"),
+    x: L("Soldiers of {rival} have built a fort on land we claim.", "{rival}的士兵在我们宣称拥有的土地上修建了堡垒。"),
+    opts: [
+      { t: L("Negotiate", "谈判"), fx: { relRival: 1, stab: -2 } },
+      { t: L("Build our own forts", "修建我们自己的堡垒"), fx: { def: 0.1, prosp: -0.03 } },
+      { t: L("Tear it down", "把它拆了"), fx: { relRival: -1, mil: 0.03, stab: 3 } }
+    ] });
+
+  // ============================================================ Era trigger events
+  add({ id: "philosopher", era: [2, 2], w: 6, c: s => has(s, "writing") && s.stab >= 40 && s.pop >= 50000 && s.turnsInEra >= 5, kind: "good", cat: "break", img: "F04", t: L("The first philosopher", "第一位哲学家"),
+    x: L("In a sunlit courtyard, a teacher asks what the world is made of, and refuses to accept 'the gods' as an answer.", "在阳光洒满的庭院里，一位导师追问世界由什么构成，并拒绝接受“神”作为答案。"),
+    fx: { flag: "philosopher", era: 3, focus: { Know: 1.2 }, ms: "F04" } });
+  add({ id: "polish_event", era: [0, 0], w: 3, c: s => s.turnsInEra >= 6 && (has(s, "hand_axe") || has(s, "grinding_stones")), kind: "good", cat: "break", img: "F01", t: L("A stone that shines", "闪亮的石头"),
+    x: L("A young woman spends a whole winter rubbing an axe-head against wet sandstone. In spring it shines like still water.", "一个年轻女子花了整整一个冬天，把一柄石斧在湿砂岩上反复研磨。到了春天，它亮得像静止的水面。"),
+    fx: { tech: "polished_stone" } });
+  add({ id: "rediscovery", era: [1, 9], w: 6, c: s => s.dormant.length > 0 && s.stab >= 30, kind: "good", cat: "break", img: "I04", t: L("Rediscovery of the classics", "重新发现典籍"),
+    x: L("Explorers with lanterns open a sealed library in the ruins. The old knowledge was never lost, only waiting.", "探险者提着灯笼打开了废墟里一座封存的图书馆。古老的知识从未失去，只是在等待。"), fx: { restore: true } });
+  add({ id: "tin_traders", era: [1, 9], w: 0, kind: "good", cat: "econ", img: "I13", t: L("Traders bring what we lack", "商人带来了我们缺少的东西"),
+    x: L("Merchants from far away offer {res} in exchange for our goods.", "远方的商人愿意用{res}交换我们的货物。"), fx: { prosp: -0.03, econ: "trade_routes" } });
+
+  H.EVENTS = E;
+  H.EVENT_BY_ID = {};
+  E.forEach(e => { H.EVENT_BY_ID[e.id] = e; });
+})();

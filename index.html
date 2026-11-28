@@ -1,16 +1,42 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-LVJJ4GY9FC"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-LVJJ4GY9FC');
+  </script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Building in progress</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Humanitas</title>
+  <meta name="description" content="Humanitas: a text-based civilization game. Guide a single people from a band of hunter-gatherers to the first thinking machine. 引领一个民族，从狩猎采集部落走到第一台会思考的机器。">
+  <meta name="theme-color" content="#0f1626">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="img/brand/A01.webp">
+  <meta property="og:title" content="Humanitas">
+  <meta property="og:description" content="From the first fire to the first thinking machine.">
+  <meta property="og:image" content="img/brand/A02.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Noto+Serif+SC:wght@400;600&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <div class="hero-banner">
-    <p><img src="title.png" style="max-width: 90vw; height: auto;"></img></br>
-    Building in progress <br> 正在创建中</p>
-  </div>
+<body data-style="title" data-size="m">
+  <div id="app"></div>
+  <noscript>Humanitas needs JavaScript to run.</noscript>
+  <script src="js/i18n.js"></script>
+  <script src="js/lang-tw.js"></script>
+  <script src="js/data-world.js"></script>
+  <script src="js/data-tags.js"></script>
+  <script src="js/data-decisions.js"></script>
+  <script src="js/data-events.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/music.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>
-
