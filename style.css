@@ -12,7 +12,7 @@ html, body {
   text-align: center;
   color: white;
   background-color: #222;  /* 图片加载失败时的深色兜底背景，防止白字隐身 */
-  background-image: url('tempbg.png');
+  background-image: url('Tempbg.png');
   background-size: cover;      /* 等比例缩放并铺满整个容器 */
   background-position: center; /* 图片居中裁剪 */
   background-repeat: no-repeat;
