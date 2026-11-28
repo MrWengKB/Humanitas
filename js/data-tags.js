@@ -80,6 +80,8 @@
     arms_race: { n: L("Arms Race", "军备竞赛"), m: { mil: 0.2, prospT: -0.005 } },
     welfare_t: { n: L("Welfare State", "福利国家"), m: { health: 0.05, stabT: 0.3 } },
     space_age: { n: L("Space Pioneers", "太空先驱"), br: { Info: 1.2 }, leg: L("Reachers for the Stars", "摘星之民") },
+    first_contact: { n: L("First Contact", "第一次接触"), br: { Know: 1.2 }, leg: L("Those Who Answered the Stars", "回应群星之民") },
+    star_voyagers: { n: L("Star Voyagers", "星际航行者"), br: { Nav: 1.2 }, m: { K: 0.1 }, leg: L("Children of Two Worlds", "两个世界的子民") },
     clean_industry: { n: L("Clean Industry", "清洁工业"), m: { ecoT: 1 } },
     open_net: { n: L("Open Network", "开放网络"), br: { Info: 1.2 } },
     surveillance_t: { n: L("Surveillance", "监控"), m: { stabT: 0.3 }, br: { Info: 0.9 } },

@@ -402,6 +402,77 @@
   add({ id: "tin_traders", era: [1, 9], w: 0, kind: "good", cat: "econ", img: "I13", t: L("Traders bring what we lack", "商人带来了我们缺少的东西"),
     x: L("Merchants from far away offer {res} in exchange for our goods.", "远方的商人愿意用{res}交换我们的货物。"), fx: { prosp: -0.03, econ: "trade_routes" } });
 
+  // ============================================================ Space exploration (Atomic Age onward)
+  const sp = s => s.flags.spaceProg == null ? (has(s, "satellite") ? 1 : 0) : s.flags.spaceProg;
+  add({ id: "first_orbit", era: [7, 9], w: 6, c: s => (sp(s) >= 1 || s.era >= 8) && has(s, "satellite") && !s.flags.orbit, kind: "good", cat: "space", img: "K01", t: L("A voice from orbit", "来自轨道的声音"),
+    x: L("A small metal sphere circles the world every ninety minutes, beeping. Families climb onto rooftops at night to watch it cross the stars.", "一个小小的金属球每九十分钟绕世界一圈，不停地发出哔哔声。夜里，一家家人爬上屋顶，看它从群星间划过。"),
+    fx: { flag: "orbit", stab: 4, prosp: 0.03, focus: { Know: 1.1, Info: 1.1 } } });
+  add({ id: "launch_disaster", era: [7, 9], w: 2, c: s => !!s.flags.orbit && !s.flags.launchDisaster, kind: "bad", cat: "space", img: "K03", t: L("The launch that failed", "失败的发射"),
+    x: L("Seventy-three seconds after lift-off, the rocket becomes a white flower of smoke. The crew's families were watching from the stands.", "升空七十三秒后，火箭化作一朵白色的烟花。机组成员的家人就在看台上看着。"),
+    opts: [
+      { t: L("Ground the programme", "暂停航天计划"), fx: { flag: { launchDisaster: true, spaceProg: 0 }, stab: -3, prosp: 0.03 } },
+      { t: L("Find the fault and fly again", "查明原因，再次起飞"), fx: { flag: "launchDisaster", stab: -6, focus: { Know: 1.1, Tool: 1.1 } } }
+    ] });
+  add({ id: "moon_landing", era: [7, 9], w: 5, c: s => !!s.flags.orbit && sp(s) >= 1 && !s.flags.moon, kind: "good", cat: "space", img: "K02", t: L("Footprints on the Moon", "月球上的脚印"),
+    x: L("Half the world stays awake to watch a grainy picture: a figure in a white suit stepping down onto grey dust.", "半个世界彻夜不眠，盯着一幅模糊的画面：一个穿白色宇航服的身影踏上灰色的尘土。"),
+    opts: [
+      { t: L("Plant our flag", "插上我们的旗帜"), fx: { flag: "moon", stab: 8, mil: 0.05, tag: "space_age", rel: -1 } },
+      { t: L("Leave a plaque: \"We came in peace for all\"", "留下铭牌：“我们为全人类和平而来”"), fx: { flag: "moon", stab: 5, stabT: 0.2, rel: 1, tag: "space_age" } }
+    ] });
+  add({ id: "space_telescope", era: [8, 9], w: 5, c: s => !!s.flags.orbit && !s.flags.telescope, kind: "good", cat: "space", img: "K04", t: L("An eye above the sky", "天空之上的眼睛"),
+    x: L("A telescope in orbit sends back its first deep image: a patch of darkness the size of a grain of sand, crowded with thousands of galaxies.", "轨道望远镜传回了第一张深空图像：一粒沙子大小的黑暗天区里，挤满了成千上万个星系。"),
+    fx: { flag: "telescope", focus: { Know: 1.2 }, research: 0.05, zeal: -3 } });
+  add({ id: "space_station", era: [8, 9], w: 4, c: s => !!s.flags.moon && !s.flags.station, kind: "neutral", cat: "space", img: "K06", t: L("A house in the sky", "天上的房子"),
+    x: L("Engineers propose a permanent station in orbit, where people could live and work for months at a time.", "工程师们提议建造一座永久的轨道空间站，让人们能在那里生活和工作好几个月。"),
+    opts: [
+      { t: L("Build it together with our rivals", "与对手合作建造"), c: s => s.rivals.some(r => r.met), lock: L("Needs a known neighbour", "需要已知的邻国"), fx: { flag: "station", rel: 1, prosp: -0.03, focus: { Know: 1.1, Med: 1.1 } } },
+      { t: L("Build it alone", "独自建造"), fx: { flag: "station", prosp: -0.06, stab: 4, tag: "space_age", focus: { Tool: 1.1, Know: 1.1 } } },
+      { t: L("Too expensive", "太昂贵了"), fx: { prosp: 0.03 } }
+    ] });
+  add({ id: "exoplanet", era: [8, 9], w: 5, c: s => !!s.flags.telescope && !s.flags.exoplanet, kind: "good", cat: "space", img: "K05", t: L("A world like ours", "一个像我们一样的世界"),
+    x: L("Forty light-years away, a planet the size of ours circles a quiet orange star. Its light carries the faint signature of water vapour, and of oxygen.", "四十光年外，一颗与我们世界大小相当的行星绕着一颗平静的橙色恒星运行。它的光谱里有水蒸气的微弱印记，还有氧气。"),
+    opts: [
+      { t: L("Fund a closer look", "投入资金进一步观测"), fx: { flag: "exoplanet", prosp: -0.04, focus: { Know: 1.2, Nav: 1.2 } } },
+      { t: L("Let the world wonder", "让世人去惊叹"), fx: { flag: "exoplanet", stab: 4, zeal: -4 } }
+    ] });
+  add({ id: "alien_signal", era: [8, 9], w: 2, c: s => !!s.flags.telescope && !s.flags.signal, kind: "neutral", cat: "space", img: "K07", t: L("A signal from the stars", "来自群星的信号"),
+    x: L("A radio dish picks up a narrow pulse from the same point in the sky, night after night: 2, 3, 5, 7, 11, 13… Nature does not count in primes.", "一架射电望远镜夜复一夜地从天空同一个位置收到一串窄脉冲：2、3、5、7、11、13……大自然不会用质数计数。"),
+    opts: [
+      { t: L("Answer it", "回复它"), fx: { flag: { signal: "answered" }, zeal: -8, stab: -3, focus: { Know: 1.2 }, queue: [{ ev: "alien_reply", d: [6, 14], p: 0.8, hint: L("Somewhere, someone may be listening.", "在某个地方，也许有人正在倾听。") }] } },
+      { t: L("Listen, but stay silent", "倾听，但保持沉默"), fx: { flag: { signal: "silent" }, zeal: -4, focus: { Know: 1.3 }, queue: [{ ev: "alien_reply", d: [10, 20], p: 0.35 }] } },
+      { t: L("Keep it secret", "秘而不宣"), fx: { flag: { signal: "secret" }, stab: 2, focus: { Info: 1.1 } } }
+    ] });
+  add({ id: "alien_reply", era: [8, 9], w: 0, kind: "neutral", cat: "space", img: "K08", t: L("They answered", "他们回复了"),
+    x: L("The new message is vast: pictures, numbers, diagrams of things no one understands yet. It seems to be a library, offered to anyone who can read it.", "新的讯息浩如烟海：图像、数字，还有一些至今没人看得懂的图解。它似乎是一座图书馆，向任何能读懂它的人敞开。"),
+    opts: [
+      { t: L("Share it with every nation", "与所有国家共享"), fx: { flag: { contact: true }, freeTech: true, techChance: 0.6, rel: 1, zeal: -12, stab: -6, tag: "first_contact" } },
+      { t: L("Study it in secret", "秘密研究"), fx: { flag: { contact: true }, freeTech: true, focus: { Know: 1.3, Info: 1.2 }, rel: -1, tag: "first_contact" } },
+      { t: L("Close the channel", "关闭通道"), fx: { flag: { contact: "closed" }, stab: 5, zeal: 5 } }
+    ] });
+  add({ id: "asteroid_mining", era: [9, 9], w: 4, c: s => has(s, "lunar_industry") && !s.flags.asteroids, kind: "good", cat: "space", img: "K09", t: L("Mountains of metal", "金属之山"),
+    x: L("A robot crew nudges an iron asteroid into lunar orbit. It holds more nickel than has ever been mined on the home world.", "一支机器人队伍把一颗铁质小行星推入了月球轨道。它所含的镍比母星上有史以来开采的总量还多。"),
+    fx: { flag: "asteroids", prosp: 0.1, eco: 3, focus: { Tool: 1.1 } } });
+  add({ id: "mars_child", era: [9, 9], w: 4, c: s => has(s, "mars_colony") && !s.flags.marsChild, kind: "good", cat: "space", img: "K10", t: L("Born on another world", "生于另一个世界"),
+    x: L("Under a dome on the red planet, the first child born off the home world cries for the first time. She will never feel a sea breeze.", "在红色星球的穹顶下，第一个在母星之外出生的孩子发出了第一声啼哭。她将永远感受不到海风。"),
+    fx: { flag: "marsChild", stab: 6, tag: "star_voyagers" } });
+  add({ id: "colony_ship", era: [9, 9], w: 6, c: s => has(s, "interstellar") && !!s.flags.exoplanet && !s.flags.colonyShip, kind: "neutral", cat: "space", img: "K11", t: L("The long voyage", "漫长的航程"),
+    x: L("A ship is ready to cross forty light-years to the world like ours. Those who board will never see home again; their grandchildren will arrive.", "一艘飞船已准备好穿越四十光年，前往那个像我们一样的世界。登船的人再也见不到故乡，抵达的将是他们的孙辈。"),
+    opts: [
+      { t: L("Send the colonists", "送出殖民者"), fx: { flag: "colonyShip", prosp: -0.08, stab: 4, tag: "star_voyagers", queue: [{ ev: "planetfall", d: [8, 14], p: 1, hint: L("A ship is crossing the dark between the stars.", "一艘飞船正穿越星际间的黑暗。") }] } },
+      { t: L("Send only machines and seeds", "只送机器与种子"), fx: { flag: "colonyShip", prosp: -0.04, focus: { Know: 1.1, Agr: 1.1 }, queue: [{ ev: "planetfall", d: [6, 10], p: 0.8 }] } },
+      { t: L("Not yet", "还不是时候"), fx: { prosp: 0.02 } }
+    ] });
+  add({ id: "planetfall", era: [9, 9], w: 0, kind: "good", cat: "space", img: "K12", t: L("Planetfall", "登陆新世界"),
+    x: L("Forty years later, a faint message arrives: they have landed. The air is thin but breathable, and the sky there is the colour of copper.", "四十年后，一条微弱的讯息传回：他们着陆了。那里的空气稀薄但可以呼吸，天空是铜色的。"),
+    fx: { flag: "planetfall", stab: 10, prosp: 0.08, K: 0.2, tag: "star_voyagers" } });
+  add({ id: "visitors", era: [9, 9], w: 3, c: s => s.endless && s.flags.contact === true && has(s, "interstellar") && !s.flags.visitors, kind: "neutral", cat: "space", img: "K13", t: L("Visitors", "来访者"),
+    x: L("Something slows down at the edge of the system and settles into orbit beside the Moon. It is not ours, and it is waiting.", "某个东西在星系边缘减速，停在了月球旁边的轨道上。它不是我们的，而且它在等待。"),
+    opts: [
+      { t: L("Welcome them", "欢迎他们"), fx: { flag: "visitors", freeTech: true, techChance: 0.8, zeal: -15, stab: -4, tag: "first_contact" } },
+      { t: L("Meet them, weapons ready", "会面，但做好武装准备"), fx: { flag: "visitors", mil: 0.15, freeTech: true, stab: 2 } },
+      { t: L("Stay hidden", "保持隐蔽"), fx: { flag: "visitors", stab: 3 } }
+    ] });
+
   H.EVENTS = E;
   H.EVENT_BY_ID = {};
   E.forEach(e => { H.EVENT_BY_ID[e.id] = e; });

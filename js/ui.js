@@ -34,7 +34,7 @@
   H.fmtYear = fmtYear;
   const ROMAN = ["", "I", "II", "III"];
 
-  const IMG_DIR = { A: "brand", B: "eras", C: "env", D: "icons", E: "cards", F: "milestones", G: "events", H: "events", I: "events", J: "events" };
+  const IMG_DIR = { A: "brand", B: "eras", C: "env", D: "icons", E: "cards", F: "milestones", G: "events", H: "events", I: "events", J: "events", K: "events" };
   function imgSrc(code) { return "img/" + IMG_DIR[code[0]] + "/" + code + ".webp"; }
   // An illustration with a painted placeholder if the file is not there yet.
   function pic(code, cls, label) {

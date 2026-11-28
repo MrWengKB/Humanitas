@@ -536,9 +536,9 @@
   add({ id: "A6", era: [7, 7], p: 50, c: s => has(s, "rocketry"), t: L("The race to space", "太空竞赛"),
     q: L("Rockets built for war could carry instruments, and people, beyond the sky.", "为战争而造的火箭，也能把仪器乃至人类送上天外。"),
     opts: [
-      { t: L("Invest heavily", "大力投入"), fx: { focus: { Know: 1.2, Info: 1.2 }, prosp: -0.05, tech: "satellite", tag: "space_age" } },
-      { t: L("A modest programme", "适度投入"), fx: { focus: { Info: 1.1 } } },
-      { t: L("Skip it", "放弃"), fx: { prosp: 0.05, focus: { Info: 0.9 } } }
+      { t: L("Invest heavily", "大力投入"), fx: { focus: { Know: 1.2, Info: 1.2 }, prosp: -0.05, tech: "satellite", tag: "space_age", flag: { spaceProg: 2 } } },
+      { t: L("A modest programme", "适度投入"), fx: { focus: { Info: 1.1 }, flag: { spaceProg: 1 } } },
+      { t: L("Skip it", "放弃"), fx: { prosp: 0.05, focus: { Info: 0.9 }, flag: { spaceProg: 0 } } }
     ] });
 
   add({ id: "A7", era: [7, 8], p: 70, c: s => (s.counters.pollution || 0) > 0 || s.eco < 45, t: L("Silent spring", "寂静的春天"),
