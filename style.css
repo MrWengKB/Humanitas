@@ -1,0 +1,24 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+.hero-banner {
+  min-height: 100vh; /* 占满整个浏览器视口高度 */
+  display: flex;
+  justify-content: center; /* 水平居中 */
+  align-items: center;     /* 垂直居中 */
+  text-align: center;
+  color: white;
+  background-color: #222;  /* 图片加载失败时的深色兜底背景，防止白字隐身 */
+  background-image: url('tempbg.png');
+  background-size: cover;      /* 等比例缩放并铺满整个容器 */
+  background-position: center; /* 图片居中裁剪 */
+  background-repeat: no-repeat;
+}
+
+.hero-banner p {
+  font-size: 1.5rem;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7); /* 增加文字阴影，确保在任何背景下清晰可读 */
+}
