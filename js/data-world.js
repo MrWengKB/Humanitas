@@ -300,13 +300,30 @@
     ["quantum", 9, "Info", ["semis"], "Quantum Computing", "量子计算", { fx: { research: 0.15 } }],
     ["fusion", 9, "Enr", ["nuclear_power"], "Fusion Power", "核聚变发电", { fx: { ecoT: 2 } }],
     ["bci", 9, "Med", ["llm", "genome"], "Brain–Computer Interface", "脑机接口"],
-    ["longevity", 9, "Med", ["gene_edit", "llm"], "Longevity Therapies", "长寿疗法", { fx: { health: 0.1 } }]
+    ["longevity", 9, "Med", ["gene_edit", "llm"], "Longevity Therapies", "长寿疗法", { fx: { health: 0.1 } }],
+    // Frontier: speculative technologies, researched only in Endless mode
+    ["agi", 9, "Info", ["llm", "quantum"], "Artificial General Intelligence", "通用人工智能", { frontier: true, fx: { research: 0.2 } }],
+    ["nanofab", 9, "Tool", ["gp_robots"], "Molecular Nanofabrication", "分子纳米制造", { frontier: true }],
+    ["fusion_grid", 9, "Enr", ["fusion"], "Fusion Grid", "聚变电网", { frontier: true, fx: { ecoT: 2 } }],
+    ["carbon_capture", 9, "Enr", ["fusion"], "Atmospheric Carbon Capture", "大气碳捕集", { frontier: true, fx: { ecoT: 3 } }],
+    ["vertical_farms", 9, "Agr", ["gp_robots", "solar"], "Automated Vertical Farms", "自动化垂直农场", { frontier: true, fx: { food: 0.1, K: 0.1 } }],
+    ["synthetic_bio", 9, "Med", ["gene_edit", "ai_medicine"], "Synthetic Biology", "合成生物学", { frontier: true, fx: { health: 0.05 } }],
+    ["ageless", 9, "Med", ["longevity", "synthetic_bio"], "Ageless Medicine", "抗衰老医学", { frontier: true, fx: { health: 0.1 } }],
+    ["rewilding", 9, "Agr", ["vertical_farms", "carbon_capture"], "Planetary Rewilding", "全球再野化", { frontier: true, fx: { ecoT: 3 } }],
+    ["mind_upload", 9, "Med", ["bci", "agi"], "Mind Uploading", "意识上传", { frontier: true }],
+    ["space_elevator", 9, "Con", ["nanofab"], "Space Elevator", "太空电梯", { frontier: true }],
+    ["lunar_industry", 9, "Tool", ["space_elevator", "gp_robots"], "Lunar Industry", "月球工业", { frontier: true, fx: { prospT: 0.3 } }],
+    ["orbital_habitats", 9, "Con", ["space_elevator", "fusion_grid"], "Orbital Habitats", "轨道栖居地", { frontier: true, fx: { K: 0.2 } }],
+    ["mars_colony", 9, "Nav", ["orbital_habitats"], "Mars Colony", "火星殖民地", { frontier: true, fx: { K: 0.1 } }],
+    ["fusion_drive", 9, "Nav", ["fusion_grid", "lunar_industry"], "Fusion Drive", "聚变推进", { frontier: true }],
+    ["terraforming", 9, "Enr", ["mars_colony", "carbon_capture"], "Terraforming", "行星地球化改造", { frontier: true, fx: { K: 0.2 } }],
+    ["interstellar", 9, "Nav", ["fusion_drive", "agi"], "Interstellar Probe", "星际探测器", { frontier: true }]
   ];
   H.TECHS = {};
   H.TECH_LIST = [];
   T.forEach(function (r) {
     const x = r[6] || {};
-    const t = { id: r[0], era: r[1], br: r[2], req: r[3], n: L(r[4], r[5]), trig: !!x.trig, early: !!x.early, start: !!x.start, res: x.res || null, fx: x.fx || null };
+    const t = { id: r[0], era: r[1], br: r[2], req: r[3], n: L(r[4], r[5]), trig: !!x.trig, early: !!x.early, start: !!x.start, frontier: !!x.frontier, res: x.res || null, fx: x.fx || null };
     H.TECHS[t.id] = t; H.TECH_LIST.push(t);
   });
 

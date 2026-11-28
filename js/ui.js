@@ -617,7 +617,11 @@
       let html = `<p><b>${t("techIndex", { n: fmtNum(c.T) })}</b></p><p class="muted">${tgt ? t("researching", { t: tx(tgt.n) }) : t("researchNone")}</p>`;
       html += `<h4>${tx(L("Research focus", "研究方向"))}</h4><div class="chips">${Object.keys(H.BRANCHES).map(b => `<span class="chip neu">${tx(H.BRANCHES[b])} ×${H.branchMult(S, b).toFixed(2)}</span>`).join("")}</div>`;
       for (let e = S.era; e >= 0; e--) {
-        const list = H.TECH_LIST.filter(x => x.era === e && S.techs.includes(x.id));
+        if (e === 9) {
+          const fr = H.TECH_LIST.filter(x => x.frontier && S.techs.includes(x.id));
+          if (fr.length) html += `<h4>${tx(L("Frontier", "前沿"))} <small>(${fr.length}/${H.TECH_LIST.filter(x => x.frontier).length})</small></h4><p class="techline">${fr.map(x => esc(tx(x.n))).join(" · ")}</p>`;
+        }
+        const list = H.TECH_LIST.filter(x => x.era === e && !x.frontier && S.techs.includes(x.id));
         if (!list.length) continue;
         html += `<h4>${esc(tx(H.ERAS[e].n))} <small>(${H.ERAS[e].value})</small></h4><p class="techline">${list.map(x => `<span class="${S.dormant.includes(x.id) ? "dormant" : ""}">${esc(tx(x.n))}${S.dormant.includes(x.id) ? " (" + t("dormant") + ")" : ""}</span>`).join(" · ")}</p>`;
       }

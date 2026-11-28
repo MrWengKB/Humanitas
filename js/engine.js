@@ -181,6 +181,7 @@
     if (!t.req.every(r => s.techs.includes(r))) return false;
     if (t.res && !s.res[t.res]) return false;
     if (t.id === "horse" && s.flags.noHorses) return false;
+    if (t.frontier && !s.endless) return false;
     if (t.era <= s.era) return t.era < 9 || s.era >= 9;
     if (t.era === s.era + 1) {
       if (t.early) return true;
@@ -724,10 +725,12 @@
         if (!s.target || !techAvailable(s, H.TECHS[s.target])) s.target = chooseTarget(s);
         if (!s.target) break;
         const t = H.TECHS[s.target];
-        const cost = H.ERAS[t.era].value * (t.era > s.era ? 1.6 : 1) * (1 + 0.08 * s.techs.filter(x => H.TECHS[x].era === t.era).length) / branchMult(s, t.br);
+        const cost = H.ERAS[t.era].value * (t.frontier ? 10 : t.era === 9 && !t.trig ? 4 : 1) * (t.era > s.era ? 1.6 : 1) * (1 + 0.08 * s.techs.filter(x => H.TECHS[x].era === t.era).length) / branchMult(s, t.br);
         if (s.rp >= cost) { s.rp -= cost; const id = t.id; gainTech(s, id, null); rep.techs.push(id); log(s, { k: "tech", id }); }
         else break;
       }
+      // nothing left to research: do not bank points indefinitely
+      if (!s.target) s.rp = Math.min(s.rp, c1.rp * 2);
     }
     // ideas
     queueIdea(s, false);
@@ -735,6 +738,11 @@
     const needs = H.TECH_LIST.filter(t => t.trig && t.era === s.era + 1 && t.res && !s.res[t.res] && t.req.every(q => s.techs.includes(q)));
     if (needs.length && s.turnsInEra >= 5 && !s.queue.some(q => q.ev === "tin_traders")) {
       const res = needs[0].res; s.res[res] = true; rep.notes.push({ k: "resTrade", id: res });
+    }
+    // nothing left to research because a resource is missing (e.g. no iron): trade for it
+    if (!s.target && s.turnsInEra >= 6 && !s.darkAge) {
+      const blocked = H.TECH_LIST.find(t => t.era <= s.era + 1 && t.res && !s.res[t.res] && !s.techs.includes(t.id) && t.req.every(q => s.techs.includes(q)) && (!t.frontier || s.endless));
+      if (blocked) { s.res[blocked.res] = true; rep.notes.push({ k: "resTrade", id: blocked.res }); }
     }
     if (s.era === 1 && !s.res.copper && s.turnsInEra >= 5) { s.res.copper = true; rep.notes.push({ k: "resTrade", id: "copper" }); }
     // ageing (§14.4)
