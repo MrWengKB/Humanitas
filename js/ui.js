@@ -612,9 +612,35 @@
       if (!ks.length) return `<p class="muted">${t("noTags")}</p>`;
       return `<ul class="list">${ks.map(k => `<li><b>${esc(tx(H.TAGS[k].n))} ${ROMAN[S.tags[k]]}</b>${H.TAGS[k].leg ? `<small>${esc(tx(H.TAGS[k].leg))}</small>` : ""}</li>`).join("")}</ul>`;
     }
+    function remainingTech() {
+      const pool = H.TECH_LIST.filter(x => !S.techs.includes(x.id) && (x.frontier ? S.endless : x.era === S.era || (x.era === S.era + 1 && H.techAvailable(S, x))));
+      const total = H.TECH_LIST.filter(x => x.frontier ? S.endless : x.era === S.era).length;
+      const head = S.era >= 9 && S.endless ? tx(L("Still to discover (AI Age and Frontier)", "尚待发现（AI 时代与前沿）")) : tx(L("Still to discover in {era}", "{era}尚待发现"), { era: tx(H.ERAS[S.era].n) });
+      if (!pool.length) {
+        const msg = S.era >= 9 && S.endless ? L("The tech tree is complete. Every technology has been discovered.", "科技树已全部完成，所有科技均已发现。")
+          : S.era >= 9 ? L("Every technology of this age has been discovered. Continue in Endless mode to unlock the Frontier.", "这个时代的科技已全部发现。以无尽模式继续，可解锁前沿科技。")
+          : L("Every technology of this age has been discovered.", "这个时代的科技已全部发现。");
+        return `<h4>${esc(head)}</h4><p class="muted">${esc(tx(msg))}</p>`;
+      }
+      const items = pool.map(x => {
+        let st;
+        if (S.target === x.id) st = tx(L("researching now", "正在研究"));
+        else if (H.techAvailable(S, x)) st = tx(L("can be researched", "可以研究"));
+        else {
+          const need = x.req.filter(r => !S.techs.includes(r)).map(r => tx(H.TECHS[r].n));
+          if (x.res && !S.res[x.res]) need.push(tx(H.RES[x.res]));
+          if (x.trig && x.era > S.era) need.push(tx(L("more of this age's techs", "更多本时代科技")));
+          st = need.length ? tx(L("needs {x}", "需要{x}"), { x: need.join(tx(L(", ", "、"))) }) : tx(L("not yet available", "尚不可研究"));
+        }
+        const next = x.era > S.era ? ` <small>(${esc(tx(H.ERAS[x.era].n))})</small>` : "";
+        return `<li><b>${esc(tx(x.n))}</b>${next} <small>· ${esc(st)}</small></li>`;
+      });
+      return `<h4>${esc(head)} <small>(${pool.filter(x => x.era <= S.era || x.frontier).length}/${total})</small></h4><ul class="remaining">${items.join("")}</ul>`;
+    }
     if (tab === "tech") {
       const tgt = S.target ? H.TECHS[S.target] : null;
-      let html = `<p><b>${t("techIndex", { n: fmtNum(c.T) })}</b></p><p class="muted">${tgt ? t("researching", { t: tx(tgt.n) }) : t("researchNone")}</p>`;
+      let html = `<p><b>${t("techIndex", { n: fmtNum(c.T) })}</b></p>${tgt ? `<p class="muted">${t("researching", { t: tx(tgt.n) })}</p>` : ""}`;
+      html += remainingTech();
       html += `<h4>${tx(L("Research focus", "研究方向"))}</h4><div class="chips">${Object.keys(H.BRANCHES).map(b => `<span class="chip neu">${tx(H.BRANCHES[b])} ×${H.branchMult(S, b).toFixed(2)}</span>`).join("")}</div>`;
       for (let e = S.era; e >= 0; e--) {
         if (e === 9) {

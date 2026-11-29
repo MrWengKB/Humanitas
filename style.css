@@ -263,3 +263,5 @@ body[data-style="glass"] .btn.ghost { color: var(--accent); }
 .card.chronicle .chip { background: rgba(255, 250, 235, 0.6); color: var(--ink); }
 .with-badge { display: flex; align-items: center; gap: 0.45em; }
 .icon.badge { width: 2.2em; height: 2.2em; flex: none; }
+.remaining { list-style: none; padding: 0; margin: 0.3em 0 0.6em; }
+.remaining li { padding: 0.25em 0; border-bottom: 1px solid var(--edge); line-height: 1.35; }
