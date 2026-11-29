@@ -445,7 +445,7 @@
   function stepAdvance() {
     const r = S.step.rep || { techs: [], notes: [] };
     const notes = (r.notes || []).map(n => {
-      if (n.k === "darkAge") return `<p class="warn">${tx(L("A Dark Age falls. Technologies of this age are shelved, not lost: they survive in ruins, texts and the memory of a few.", "黑暗时代降临。这个时代的科技被雪藏而非失传：它们留存在废墟、典籍和少数人的记忆里。"))}</p>`;
+      if (n.k === "darkAge") return `${pic("J05", "wide", t("darkAge"))}<p class="warn">${tx(L("A Dark Age falls. Technologies of this age are shelved, not lost: they survive in ruins, texts and the memory of a few.", "黑暗时代降临。这个时代的科技被雪藏而非失传：它们留存在废墟、典籍和少数人的记忆里。"))}</p>`;
       if (n.k === "ecoCollapse") return `<p class="warn">${tx(L("Ecological collapse: the land can no longer feed the people.", "生态崩溃：土地再也养活不了人民。"))}</p>`;
       if (n.k === "resTrade") return `<p>${tx(L("Traders from far away bring {res}.", "远方的商人带来了{res}。"), { res: tx(H.RES[n.id]) })}</p>`;
       if (n.k === "independence") return `<p class="good">${tx(L("Your people throw off foreign rule.", "你的族群摆脱了外族统治。"))}</p>`;
