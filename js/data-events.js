@@ -580,6 +580,27 @@
     x: L("Your new navy and factories have made the foreigners think again. One by one, the unequal treaties are torn up.", "你们新建的海军和工厂让外国人不得不重新掂量。不平等条约被一个接一个地废除了。"),
     fx: { flag: { unequal: false }, stab: 8, prosp: 0.05, identity: 5 } });
 
+  // --- Social hierarchy (see H.hierTarget and H.tension in engine.js)
+  add({ id: "class_struggle", era: [2, 9], w: 3, c: s => H.tension(s) >= 40, kind: "bad", cat: "social", img: "I06", t: L("Those below rise against those above", "下层起来反抗上层"),
+    x: L("The many who work the fields and workshops no longer accept that a few should own them, judge them and command them by birth.", "在田间和作坊里劳作的大多数人，再也不接受少数人凭出身占有他们、审判他们、命令他们。"),
+    opts: [
+      { t: L("Grant rights to the lower orders", "赋予下层权利"), fx: { hier: -12, stab: 5, prosp: -0.05 } },
+      { t: L("Open the ranks to talent", "唯才是举，打开上升之路"), c: s => has(s, "writing"), lock: L("Needs Writing", "需要文字"), fx: { hier: -5, tag: "open_ranks", stab: 2 } },
+      { t: L("Crush the unrest", "镇压动乱"), fx: { battle: { foe: "rebels", str: 0.6, win: { stab: 5, hier: 5 }, lose: { stab: -15, hier: -10, pop: -0.03 } } } }
+    ] });
+  add({ id: "castes_harden", era: [2, 6], w: 1.5, c: s => s.hier >= 65 && !s.tags.rigid_order && H.tension(s) < 40, kind: "neutral", cat: "social", img: "I09", t: L("Birth decides everything", "出身决定一切"),
+    x: L("Priests, warriors, traders and labourers each keep to their own place, marry within it and pass it on to their children. Many find comfort in knowing their place.", "祭司、武士、商人和劳工各安其位，内部通婚，世代相传。许多人因知道自己的位置而感到安心。"),
+    opts: [
+      { t: L("Write the orders into sacred law", "把等级写进神圣律法"), fx: { tag: "rigid_order", hier: 10, zeal: 5 } },
+      { t: L("Keep some doors open", "留下几扇上升之门"), fx: { hier: -5, stab: -3 } }
+    ] });
+  add({ id: "flat_village", era: [1, 5], w: 1.5, c: s => s.hier <= 25 && s.era >= 1, kind: "good", cat: "social", img: "E03", t: L("Shared fields, shared decisions", "共耕共议"),
+    x: L("No family stands far above another. Fields are shared out by turn and disputes are settled by everyone together.", "没有哪个家族高高在上。田地轮流分配，纠纷由大家共同裁决。"),
+    opts: [
+      { t: L("Keep it this way", "保持这样"), fx: { stab: 3, focus: { Know: 1.05 } } },
+      { t: L("Let able families rise", "让能干的家族出人头地"), fx: { prosp: 0.05, hier: 10 } }
+    ] });
+
   // --- Fragmentation: feudal lords and kin peoples (see splitKin in engine.js)
   const kinRoom = s => s.rivals.filter(r => r.kin && !r.gone).length < 2;
   add({ id: "clans_part", era: [0, 2], w: 2, c: s => s.turn >= 4 && s.pop > 80 && kinRoom(s) && !s.flags.vassal, kind: "neutral", cat: "social", img: "E05", t: L("The clans quarrel", "氏族起了争执"),

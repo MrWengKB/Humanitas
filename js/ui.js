@@ -88,12 +88,15 @@
   const DECAY_LEVELS = [[0, L("Healthy", "健康")], [45, L("Strained", "吃紧")], [65, L("Corrupt", "腐败")], [85, L("Crumbling", "摇摇欲坠")]];
   const levelOf = (arr, v, desc) => tx((desc ? arr.find(x => v >= x[0]) : arr.filter(x => v >= x[0]).pop())[1]);
   H.ui.realmName = realmName;
+  const hierName = v => tx(v < 20 ? L("Flat: nearly equal", "扁平：几乎人人平等") : v < 40 ? L("A few ranks", "少数几个等级") : v < 60 ? L("Layered", "层级分明") : v < 80 ? L("Many-layered", "等级森严") : L("Rigid orders of birth", "世袭等级固化"));
+  const tensionName = v => tx(v < 20 ? L("in harmony", "和谐") : v < 35 ? L("uneasy", "隐有不满") : v < 50 ? L("class tension", "阶级矛盾") : L("class struggle", "阶级斗争"));
   function chipText(c) {
     switch (c.k) {
       case "realm": return `${tx(L("Realm", "疆域"))} ${sgn(c.v)}${c.n != null ? " → " + realmName(c.n) : ""}`;
       case "identity": return `${tx(L("Identity", "认同"))} ${sgn(c.v)}`;
       case "decay": return `${tx(L("Decay", "腐朽"))} ${sgn(c.v)}`;
       case "reservation": return tx(L("Confined to a reserved land", "被限制在保留地内"));
+      case "hier": return `${tx(L("Hierarchy", "等级"))} ${sgn(c.v)}`;
       case "loyalty": return `${tx(L("Lords' loyalty", "诸侯忠诚"))} ${sgn(c.v)}`;
       case "kinNew": return tx(L("A kin people goes its own way: {r}", "一支同族自立门户：{r}"), { r: H.rivalName(S.rivals[c.r]) });
       case "kinJoin": return tx(L("They join {r}", "他们投奔了{r}"), { r: H.rivalName(S.rivals[c.r]) });
@@ -156,6 +159,7 @@
     if (c.k === "stab" && c.r) v = c.r[0] + c.r[1];
     if (c.k === "famine" || c.k === "untag" || c.k === "vassal" || c.k === "nuke" || c.k === "reservation" || c.k === "loseColonies") return "neg";
     if (c.k === "decay") return c.v < 0 ? "pos" : "neg";
+    if (c.k === "hier") return "neu";
     if (c.k === "free" || c.k === "kinBack" || c.k === "reuniteP") return "pos";
     if (c.k === "kinNew" || c.k === "kinJoin" || c.k === "kinSplitP") return "neu";
     if (c.k === "gamble") return "neu";
@@ -212,6 +216,7 @@
     if (fx.decaySet != null && Math.round(fx.decaySet - (s.decay || 0))) out.push({ k: "decay", v: Math.round(fx.decaySet - (s.decay || 0)) });
     if (fx.free) out.push({ k: "free" });
     if (fx.loyalty) out.push({ k: "loyalty", v: fx.loyalty });
+    if (fx.hier) out.push({ k: "hier", v: fx.hier });
     if (fx.kinSplit) out.push({ k: "kinSplitP" });
     if (fx.reunite) out.push({ k: "reuniteP" });
     if (fx.gamble) out.push({ k: "gamble", p: fx.gamble.p });
@@ -706,6 +711,7 @@
         <h4>${t("pEco")}</h4><p>${Math.round(S.eco)} · ${esc(tx(ecl.n))}</p>
         <h4>${t("system")}</h4><p><b>${esc(tx(sysd.n))}</b> <small>${esc(tx(sysd.s))}</small>${S.darkAge ? ` · <span class="warn">${t("darkAge")}</span>` : ""}${S.flags.vassal ? ` · <span class="warn">${t("vassal")}</span>` : ""}</p>
         <h4>${tx(L("Realm", "疆域"))}</h4><p><b>${esc(realmName(S.realm || 1))}</b> · ${tx((S.realm || 1) === 1 ? L("1 land", "1 块土地") : L("{n} lands", "{n} 块土地"), { n: S.realm || 1 })}${S.colonies ? tx(L(", {c} of them colonies", "，其中 {c} 块为殖民地"), { c: S.colonies }) : ""} · ${tx(L("can govern {c} at home", "本土可治理 {c} 块"), { c: H.realmCap(S) })}${H.overreach(S) > 0.2 ? ` · <span class="warn">${tx(L("overstretched", "过度扩张"))}</span>` : ""}${S.flags.reservation ? ` · <span class="warn">${tx(L("confined to a reserved land", "被限制在保留地内"))}</span>` : ""}${S.system === "feudal" ? ` · ${tx(L("lords' loyalty {n}", "诸侯忠诚 {n}"), { n: Math.round(S.loyalty == null ? 70 : S.loyalty) })}` : ""}</p>
+        <h4>${tx(L("Social order", "社会秩序"))}</h4><p>${esc(hierName(S.hier == null ? 30 : S.hier))} (${Math.round(S.hier == null ? 30 : S.hier)}) · ${esc(tensionName(H.tension(S)))}</p>
         <h4>${tx(L("Cultural identity", "文化认同"))}</h4><p>${Math.round(S.identity == null ? 100 : S.identity)} · ${esc(levelOf(IDENTITY_LEVELS, S.identity == null ? 100 : S.identity, true))}</p>
         <h4>${tx(L("Court and land (decay)", "朝政与土地（腐朽度）"))}</h4><p>${H.DYNASTIC.includes(S.system) ? `${Math.round(S.decay || 0)} · ${esc(levelOf(DECAY_LEVELS, S.decay || 0))}` : esc(tx(L("No ruling dynasty", "没有世袭王朝")))}${S.flags.unequal ? ` · <span class="warn">${tx(L("unequal treaties", "不平等条约"))}</span>` : ""}</p>
         <h4>${t("pStab")} / ${t("pProsp")}</h4><p>${Math.round(S.stab)} / ×${S.prosp.toFixed(2)}</p>

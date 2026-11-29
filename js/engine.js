@@ -111,7 +111,7 @@
       mods: {}, timed: [], flags: {}, counters: {}, queue: [], done: {}, evLast: {}, lastEvent: null, badStreak: 0,
       rivals: [], res: {}, log: [], eraTurns: [0], ageTurns: 0, ageing: 0, zeroEco: 0, darkCount: 0,
       step: null, steps: [], over: null, endless: false, vassalTurns: 0, lastWarTurn: 0, pendingIdeas: [], forced: [],
-      realm: 1, colonies: 0, identity: 100, decay: 10
+      realm: 1, colonies: 0, identity: 100, decay: 10, hier: 10
     };
     const diff = s.diff === "random" ? "any" : s.diff;
     const st = rollStart(s, diff);
@@ -172,12 +172,13 @@
     const popF = clamp(1 + 0.25 * Math.log10(Math.max(1, s.pop) / era.typ), 0.6, 1.4);
     const stabF = s.stab < 30 ? 0.5 : 0.75 + s.stab / 200;
     const res = 1 + modSum(s, "research") - (s.ageing >= 2 ? 0.1 : 0);
-    let rp = era.value * 2.2 * popF * stabF * (0.7 + 0.3 * s.prosp) * Math.max(0.3, res);
+    const hier = s.hier == null ? 30 : s.hier;
+    let rp = era.value * 2.2 * popF * stabF * (0.7 + 0.3 * s.prosp) * Math.max(0.3, res) * (1 + (35 - hier) / 700);
     if (s.darkAge && s.stab <= 0) rp = 0;
     const wpn = s.techs.filter(id => H.TECHS[id].br === "Wpn" && !s.dormant.includes(id)).length;
     const mil = Math.sqrt(Math.max(1, s.pop)) * (1 + 0.12 * wpn + 0.15 * s.era) * (0.7 + 0.3 * s.prosp) * (0.5 + s.stab / 100) * Math.max(0.3, 1 + modSum(s, "mil"))
       * (1 + 0.04 * ((s.realm || 1) - 1)) * (1 - Math.max(0, (s.decay || 0) - 50) / 200)
-      * (s.system === "feudal" ? 0.6 + 0.4 * (s.loyalty == null ? 70 : s.loyalty) / 100 : 1);
+      * (s.system === "feudal" ? 0.6 + 0.4 * (s.loyalty == null ? 70 : s.loyalty) / 100 : 1) * (1 + (hier - 50) / 500);
     return { K, food, health, T, E: Math.round(E * s.prosp), Ebase: E, G: Math.round(Ipts * (0.5 + s.stab / 200)), Gbase: Ipts, le, fert, rp, mil, el };
   };
 
@@ -258,6 +259,7 @@
     if (fx.free && s.flags.vassal) liberate(s, chips);
     if (fx.kinSplit) splitKin(s, fx.kinSplit, chips);
     if (fx.reunite && ctx.rival != null) reunite(s, ctx.rival, chips);
+    if (fx.hier != null) { const v = Math.round(rv(s, fx.hier)); s.hier = clamp((s.hier == null ? 30 : s.hier) + v, 0, 100); if (v) chips.push({ k: "hier", v }); }
     if (fx.loyalty != null) { const v = Math.round(rv(s, fx.loyalty)); s.loyalty = clamp((s.loyalty == null ? 70 : s.loyalty) + v, 0, 100); if (v) chips.push({ k: "loyalty", v }); }
     if (fx.focus) for (const br in fx.focus) { s.branch[br] = clamp((s.branch[br] || 1) * fx.focus[br], 0.3, 5); chips.push({ k: "focus", br, v: fx.focus[br] }); }
     if (fx.timed) fx.timed.forEach(t => { s.timed.push({ k: t.k, v: t.v, n: t.n }); chips.push({ k: "timed", m: t.k, v: t.v, n: t.n }); });
@@ -349,6 +351,37 @@
     if (s.system === "feudal") c += 2;
     return c;
   };
+  // ------------------------------------------------------------ Social hierarchy: flat or many-layered, in harmony or in struggle
+  const HIER_SYS = { kin_band: 5, egalitarian: 5, tribal_council: 15, chiefdom: 35, theo_chiefdom: 45, city_state: 35, early_monarchy: 55, theocracy: 65, early_empire: 65,
+    khanate: 45, republic: 40, direct_democracy: 20, oligarchy: 60, tyranny: 60, bureau_empire: 70, confederation: 30, feudal: 75, divine_right: 80, ecclesiastical: 70,
+    merchant_republic: 50, absolute: 75, constitutional: 50, parliamentary: 45, federal: 40, liberal_democracy: 35, socialist: 20, junta: 60, ultranationalist: 60,
+    colonial_empire: 70, social_democracy: 25, developmental: 45, supranational: 35, digital_democracy: 25, technocracy: 50, surveillance: 65, ai_governance: 40 };
+  const ORDER_IDEAS = ["confucianism", "neo_confucianism", "divine_right", "divine_kingship", "chivalry", "conservatism", "platonism", "social_darwinism"];
+  const EQUAL_IDEAS = ["mohism", "social_contract", "liberalism", "republicanism", "utopian_socialism", "marxism", "anarchism", "feminism", "civil_rights", "social_dem"];
+  H.hierTarget = function (s) {
+    let t = HIER_SYS[s.system] != null ? HIER_SYS[s.system] : 40;
+    // religion: many gods with a priestly class favour ranks; one god makes all equal before him but keeps a clergy; pantheism is flatter
+    if (s.religion) t += { polytheism: 8, monotheism: 2, pantheism: -6, nontheistic: 0 }[s.religion.type] || 0;
+    // theologies and philosophies that build or flatten the social order
+    t += 6 * Math.min(3, s.ideas.filter(i => ORDER_IDEAS.includes(i)).length) - 6 * Math.min(3, s.ideas.filter(i => EQUAL_IDEAS.includes(i)).length);
+    const tg = { slave_economy: 15, warrior_elite: 10, priest_class: 5, chiefly_power: 5, chariot_aristocracy: 8, feudal_t: 5, rigid_order: 10, egalitarian_band: -10, commons: -5, open_ranks: -8, welfare_t: -8, unions: -5 };
+    for (const k in tg) if (s.tags[k]) t += tg[k];
+    if (s.flags.inequality) t += 10;
+    return clamp(t, 0, 100);
+  };
+  H.hierAcceptance = function (s) {
+    let a = 0.35;
+    if (s.religion) a += s.zeal / 250;
+    a += 0.12 * Math.min(2, s.ideas.filter(i => ORDER_IDEAS.includes(i)).length);
+    a -= 0.12 * Math.min(3, s.ideas.filter(i => EQUAL_IDEAS.includes(i)).length);
+    if (s.tags.rule_of_law) a += 0.08;
+    if (s.tags.scholar_officials || s.tags.open_ranks) a += 0.12;
+    if (s.inst.citizenship) a += 0.06;
+    if (s.tags.mass_school) a += 0.06;
+    if (s.prosp < 0.9) a -= 0.15; else if (s.prosp > 1.2) a += 0.08;
+    return clamp(a, 0, 0.95);
+  };
+  H.tension = s => Math.round((s.hier == null ? 30 : s.hier) * (1 - H.hierAcceptance(s)));
   H.overreach = s => Math.max(0, (s.realm || 1) - (s.colonies || 0) - H.realmCap(s)) + 0.25 * (s.colonies || 0);
   // ------------------------------------------------------------ Fragmentation: parts of your people become kin neighbours (max 2 at a time)
   function splitKin(s, o, chips) {
@@ -608,6 +641,7 @@
     if (s.realm == null) { s.realm = 1 + (s.tags.conquerors ? 2 : 0) + (s.tags.colonial ? 3 : 0); s.colonies = s.tags.colonial ? 3 : 0; }
     if (s.identity == null) s.identity = 100;
     if (s.decay == null) s.decay = 10;
+    if (s.hier == null) s.hier = H.hierTarget ? H.hierTarget(s) : 30;
   }
   H.migrate = migrate;
   H.startTurn = function (s) {
@@ -812,6 +846,7 @@
         if (e.cat === "disaster" || e.cat === "climate") w *= Math.max(0.3, 1 + modSum(s, "disaster") * 0.5);
         if (e.kind === "good" && s.badStreak >= 2) w *= 2.5;
         if (e.id === "peasant_revolt" || e.id === "succession") w *= 1 + Math.max(0, (s.decay || 0) - 30) / 30;
+        if (e.id === "peasant_revolt" || e.id === "strike" || e.id === "slave_revolt") w *= 1 + Math.max(0, H.tension(s) - 20) / 25;
         if (e.cat === "war" && s.flags.umbrella) w *= 0.5;
         if (e.cat === "war" && s.era === 0) w *= 0.5;
         items.push({ e, w });
@@ -846,6 +881,8 @@
     if (s.flags.vassal) target -= 10;
     const over = H.overreach(s);
     target -= 3 * over + Math.max(0, (s.decay || 0) - 50) * 0.25;
+    const tens = H.tension(s);
+    target += (s.hier >= 50 && tens < 25 ? 5 : 0) - Math.max(0, tens - 35) * 0.3;
     s.stab = clamp(s.stab + (target - s.stab) * 0.08 + modSum(s, "stabT"), 0, 100);
     // prosperity
     const ptarget = 1 + [0, 0, 0, -0.1, -0.2][el] - [0, 0.05, 0.1, 0.15][s.ageing] + (s.flags.vassal ? -0.15 : 0) - Math.min(0.12, 0.02 * over) - Math.max(0, (s.decay || 0) - 60) * 0.003 - (s.flags.unequal ? 0.05 : 0);
@@ -936,6 +973,8 @@
       else if (s.decay >= 65 && !f.dc2) { f.dc2 = true; s.forced.push({ id: "corrupt_court" }); }
       else if (s.decay >= 45 && !f.dc1) { f.dc1 = true; s.forced.push({ id: "land_grab" }); }
     }
+    // social hierarchy drifts toward what the land, the government and the traditions support
+    s.hier = clamp(s.hier + (H.hierTarget(s) - s.hier) * 0.1, 0, 100);
     // feudal lords: loyalty to the crown wears away, faster when the court is corrupt and the realm too big
     if (s.system === "feudal" && !s.over) {
       if (s.loyalty == null) s.loyalty = 70;
