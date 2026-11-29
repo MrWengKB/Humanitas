@@ -252,3 +252,12 @@ body[data-style="glass"] .modal, body[data-style="glass"] .drawer { background: 
 html { background: #0d0f16; }
 .btn.icon-btn, body[data-style="glass"] .btn.icon-btn { background: transparent; color: var(--hud-ink); box-shadow: none; border: 1px solid rgba(255, 255, 255, 0.25); padding: 0; }
 body[data-style="glass"] .btn.ghost { color: var(--accent); }
+
+/* end-of-game chronicle on a parchment scroll (J06) */
+.card.chronicle {
+  --ink: #2a1d10; --ink-soft: #5b4630; --accent: #8a3b1f; --edge: rgba(90, 60, 25, 0.35);
+  color: var(--ink);
+  background: linear-gradient(rgba(247, 236, 210, 0.72), rgba(247, 236, 210, 0.72)), url("img/events/J06.webp") center / cover, #efe2c4;
+  backdrop-filter: none;
+}
+.card.chronicle .chip { background: rgba(255, 250, 235, 0.6); color: var(--ink); }
