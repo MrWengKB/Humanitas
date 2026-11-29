@@ -4,11 +4,11 @@
 
 ## 进度
 
-原清单 133 张中已完成 132 张，只剩 J09 一张界面背景；另外新增太空探索事件图 13 张（K01–K13），合计 **14 张**待生成。
+原清单 133 张已全部完成；另外新增太空探索事件图 13 张（K01–K13），合计 **13 张**待生成。
 
 游戏里缺图的地方会显示占位画，所以任何顺序生成都不影响游戏运行。生成后按编号命名，放进对应文件夹（如 `img/events/H02.webp`），或者直接把 PNG 发给我，我来转换和放置。
 
-J09 仍在原计划中但当前版本没有用到，可以以后接入界面背景。J07、J08 已生成，同样暂未接入。
+J07–J09 界面背景已全部生成，暂未接入游戏。
 
 ## 画风说明（每个新对话开头发一次）
 
@@ -25,18 +25,6 @@ For every image in this conversation use one house style: painterly digital illu
 ## 按批次生成
 
 批次编号沿用原清单。
-
-### 批次 20：界面背景（1 张）
-
-参照图：J07（img/events/J07.webp）
-
-#### J09 数字玻璃（原子能至 AI 时代） · P3 · 游戏暂未使用
-
-文件：`img/events/J09.webp`
-
-```
-A calm abstract background of frosted dark glass with very faint thin cyan grid lines and soft blurred points of light, very low contrast so text stays readable on top of it. No text, no letters, no numbers, no logos. Portrait 2:3.
-```
 
 ### 批次 21：太空探索（新增，13 张）
 
