@@ -73,15 +73,30 @@
     def: L("Defence", "防御"), famine: L("Famine damage", "饥荒损失"), disaster: L("Disaster damage", "灾害损失"), research: L("Research", "研究"),
     landslide: L("Landslide damage", "滑坡损失"), fert: L("Fertility", "生育率"), tsunamiDmg: L("Tsunami damage", "海啸损失"), floodDmg: L("Flood damage", "洪水损失"), droughtDmg: L("Drought damage", "旱灾损失"), quakeDmg: L("Earthquake damage", "地震损失"), stormDmg: L("Storm damage", "风暴损失"), floodRisk: L("Flood risk", "洪水风险"), droughtRisk: L("Drought risk", "旱灾风险"), landslideRisk: L("Landslide risk", "滑坡风险"), fireRisk: L("Wildfire risk", "野火风险"), stormRisk: L("Storm risk", "风暴风险"),
     immPox: L("Pox immunity", "天花免疫"), immFever: L("Fever immunity", "热病免疫"), immPlague: L("Plague immunity", "瘟疫免疫"), immFlu: L("Influenza immunity", "流感免疫"),
-    ecoT: L("Ecology", "生态"), stabT: L("Stability", "稳定度"), prospT: L("Prosperity", "繁荣度"), zealT: L("Zeal", "狂热")
+    ecoT: L("Ecology", "生态"), stabT: L("Stability", "稳定度"), prospT: L("Prosperity", "繁荣度"), zealT: L("Zeal", "狂热"), decayT: L("Decay", "腐朽")
   };
-  const goodWhenLow = { famine: 1, disaster: 1, landslide: 1, tsunamiDmg: 1, floodDmg: 1, droughtDmg: 1, quakeDmg: 1, stormDmg: 1, floodRisk: 1, droughtRisk: 1, landslideRisk: 1, fireRisk: 1, stormRisk: 1 };
+  const goodWhenLow = { famine: 1, disaster: 1, landslide: 1, tsunamiDmg: 1, floodDmg: 1, droughtDmg: 1, quakeDmg: 1, stormDmg: 1, floodRisk: 1, droughtRisk: 1, landslideRisk: 1, fireRisk: 1, stormRisk: 1, decayT: 1 };
   const RESULT = {
     decisive: L("Decisive victory", "大获全胜"), win: L("Victory with losses", "惨胜"), stalemate: L("Stalemate", "僵持"), defeat: L("Defeat", "战败"),
-    conquest: L("Conquered", "被征服"), tribute: L("Tribute paid; no battle", "缴纳贡品，避免了交战"), peace: L("Peace agreed", "达成和平"), fled: L("The people fled", "族人逃离了")
+    conquest: L("Conquered", "被征服"), tribute: L("Tribute paid; no battle", "缴纳贡品，避免了交战"), peace: L("Peace agreed", "达成和平"), fled: L("The people fled", "族人逃离了"),
+    gambleWin: L("It works", "成功了"), gambleLose: L("It fails", "失败了")
   };
+  // Realm size, identity and the state of the court (decay)
+  const REALM_LEVELS = [[1, L("A homeland", "一片家园")], [2, L("A region", "一个地区")], [4, L("A kingdom", "一个王国")], [7, L("An empire", "一个帝国")], [11, L("An empire of many peoples", "多民族大帝国")]];
+  const realmName = n => tx(REALM_LEVELS.filter(x => n >= x[0]).pop()[1]);
+  const IDENTITY_LEVELS = [[70, L("Unbroken", "完整")], [40, L("Strained", "受到冲击")], [15, L("Fading", "正在消逝")], [0, L("Nearly lost", "几近消失")]];
+  const DECAY_LEVELS = [[0, L("Healthy", "健康")], [45, L("Strained", "吃紧")], [65, L("Corrupt", "腐败")], [85, L("Crumbling", "摇摇欲坠")]];
+  const levelOf = (arr, v, desc) => tx((desc ? arr.find(x => v >= x[0]) : arr.filter(x => v >= x[0]).pop())[1]);
+  H.ui.realmName = realmName;
   function chipText(c) {
     switch (c.k) {
+      case "realm": return `${tx(L("Realm", "疆域"))} ${sgn(c.v)}${c.n != null ? " → " + realmName(c.n) : ""}`;
+      case "identity": return `${tx(L("Identity", "认同"))} ${sgn(c.v)}`;
+      case "decay": return `${tx(L("Decay", "腐朽"))} ${sgn(c.v)}`;
+      case "reservation": return tx(L("Confined to a reserved land", "被限制在保留地内"));
+      case "loseColonies": return tx(L("The colonies are lost", "失去殖民地"));
+      case "free": return tx(L("Foreign rule ends", "外族统治结束"));
+      case "gamble": return tx(L("Uncertain outcome ({p}% chance)", "结果难料（成功率 {p}%）"), { p: Math.round(c.p * 100) });
       case "pop": return c.a != null ? `${tx(H.UI.pPop)} ${fmtNum(c.a)} → ${fmtNum(c.b)} (${pct(c.v)})` : `${tx(H.UI.pPop)} ${c.r ? pct(c.r[0]) + " ~ " + pct(c.r[1]) : pct(c.v)}`;
       case "famine": return `${tx(L("Harvest lost", "收成损失"))} ${c.r ? Math.round(c.r[0] * 100) + "–" + Math.round(c.r[1] * 100) + "%" : Math.round(c.v * 100) + "%"}`;
       case "stab": return `${tx(H.UI.pStab)} ${c.r ? sgn(c.r[0]) + " ~ " + sgn(c.r[1]) : sgn(c.v)}`;
@@ -133,7 +148,11 @@
     let v = c.v;
     if (c.k === "pop" && c.r) v = c.r[0] + c.r[1];
     if (c.k === "stab" && c.r) v = c.r[0] + c.r[1];
-    if (c.k === "famine" || c.k === "untag" || c.k === "vassal" || c.k === "nuke") return "neg";
+    if (c.k === "famine" || c.k === "untag" || c.k === "vassal" || c.k === "nuke" || c.k === "reservation" || c.k === "loseColonies") return "neg";
+    if (c.k === "decay") return c.v < 0 ? "pos" : "neg";
+    if (c.k === "free") return "pos";
+    if (c.k === "gamble") return "neu";
+    if (c.k === "result" && c.r === "gambleWin") return "pos";
     if (c.k === "result") return ["decisive", "win", "peace"].includes(c.r) ? "pos" : c.r === "tribute" || c.r === "stalemate" ? "neu" : "neg";
     if (c.k === "echo" || c.k === "battle" || c.k === "battleP" || c.k === "note") return "neu";
     if (c.k === "mod" || c.k === "timed") { if (goodWhenLow[c.m]) v = -v; return v > 0 ? "pos" : v < 0 ? "neg" : "neu"; }
@@ -179,6 +198,13 @@
     if (fx.rel) out.push({ k: "rel", v: fx.rel });
     if (fx.techChance) out.push({ k: "techChance" });
     if (fx.battle) out.push({ k: "battleP" });
+    if (fx.realm) out.push({ k: "realm", v: fx.realm });
+    if (fx.loseColonies && s.colonies) out.push({ k: "loseColonies" });
+    if (fx.identity) out.push({ k: "identity", v: fx.identity });
+    if (fx.decay) out.push({ k: "decay", v: fx.decay });
+    if (fx.decaySet != null && Math.round(fx.decaySet - (s.decay || 0))) out.push({ k: "decay", v: Math.round(fx.decaySet - (s.decay || 0)) });
+    if (fx.free) out.push({ k: "free" });
+    if (fx.gamble) out.push({ k: "gamble", p: fx.gamble.p });
     if (fx.religion) out.push({ k: "religion" });
     if (fx.era != null && fx.era > s.era) out.push({ k: "era", n: fx.era });
     if (fx.defy || fx.brink) out.push({ k: "nuke" });
@@ -449,6 +475,7 @@
       if (n.k === "darkAge") return `${pic("J05", "wide", t("darkAge"))}<p class="warn">${tx(L("A Dark Age falls. Technologies of this age are shelved, not lost: they survive in ruins, texts and the memory of a few.", "黑暗时代降临。这个时代的科技被雪藏而非失传：它们留存在废墟、典籍和少数人的记忆里。"))}</p>`;
       if (n.k === "ecoCollapse") return `<p class="warn">${tx(L("Ecological collapse: the land can no longer feed the people.", "生态崩溃：土地再也养活不了人民。"))}</p>`;
       if (n.k === "resTrade") return `<p>${tx(L("Traders from far away bring {res}.", "远方的商人带来了{res}。"), { res: tx(H.RES[n.id]) })}</p>`;
+      if (n.k === "breakaway") return `<p class="warn">${tx(L("An overstretched province breaks away and goes its own way.", "一个难以控制的行省脱离了统治，自立门户。"))}</p>`;
       if (n.k === "independence") return `<p class="good">${tx(L("Your people throw off foreign rule.", "你的族群摆脱了外族统治。"))}</p>`;
       return "";
     }).join("");
@@ -497,7 +524,7 @@
     const img = { victory: "J01", extinction: "J02", absorbed: "J03", nuclear: "J04" }[type];
     const leg = H.legacyTitle(S);
     const fc = H.furthestChoices(S);
-    const timeline = S.log.filter(x => ["era", "religion", "battle", "dark", "system", "vassal", "independence", "rivalBomb", "over"].includes(x.k) || (x.k === "ev" && H.EVENT_BY_ID[x.id] && ["disaster", "disease", "war"].includes(H.EVENT_BY_ID[x.id].cat)));
+    const timeline = S.log.filter(x => ["era", "religion", "battle", "dark", "system", "vassal", "independence", "rivalBomb", "over", "breakaway", "reservation"].includes(x.k) || (x.k === "ev" && H.EVENT_BY_ID[x.id] && ["disaster", "disease", "war"].includes(H.EVENT_BY_ID[x.id].cat)));
     if (!S.endTracked) { track("game_end", { result: type, era: S.era, turn: S.turn }); S.endTracked = true; }
     H.writeSave("auto", S);
     stage(`
@@ -539,6 +566,9 @@
       case "meet": return `${tx(L("First contact", "首次接触"))}: ${H.rivalName(S.rivals[x.r])}`;
       case "vassal": return t("vassal");
       case "independence": return tx(L("Independence regained", "重获独立"));
+      case "breakaway": return tx(L("A province breaks away", "一个行省脱离统治"));
+      case "reservation": return tx(L("Confined to a reserved land", "被限制在保留地内"));
+      case "realm": return `${tx(L("Realm", "疆域"))} ${sgn(x.v)} → ${realmName(x.n)}`;
       case "rivalBomb": return tx(L("{r} builds the bomb", "{r}造出了原子弹"), { r: H.rivalName(S.rivals[x.r]) });
       case "over": return t("gameOver");
       default: return "";
@@ -661,6 +691,9 @@
         <h4>${t("pPop")}</h4><p>${fmtNum(S.pop)} · ${t("carrying")} ${fmtNum(c.K)} · ${t("lifeExp")} ${Math.round(c.le)} · ${t("fertility")} ${c.fert.toFixed(1)}${S.ageing ? " · " + tx(L("Ageing Society", "老龄化社会")) + " " + ROMAN[S.ageing] : ""}</p>
         <h4>${t("pEco")}</h4><p>${Math.round(S.eco)} · ${esc(tx(ecl.n))}</p>
         <h4>${t("system")}</h4><p><b>${esc(tx(sysd.n))}</b> <small>${esc(tx(sysd.s))}</small>${S.darkAge ? ` · <span class="warn">${t("darkAge")}</span>` : ""}${S.flags.vassal ? ` · <span class="warn">${t("vassal")}</span>` : ""}</p>
+        <h4>${tx(L("Realm", "疆域"))}</h4><p><b>${esc(realmName(S.realm || 1))}</b> · ${tx(L("{n} lands", "{n} 块土地"), { n: S.realm || 1 })}${S.colonies ? tx(L(", {c} of them colonies", "，其中 {c} 块为殖民地"), { c: S.colonies }) : ""} · ${tx(L("can govern {c} at home", "本土可治理 {c} 块"), { c: H.realmCap(S) })}${H.overreach(S) > 0.2 ? ` · <span class="warn">${tx(L("overstretched", "过度扩张"))}</span>` : ""}${S.flags.reservation ? ` · <span class="warn">${tx(L("confined to a reserved land", "被限制在保留地内"))}</span>` : ""}</p>
+        <h4>${tx(L("Cultural identity", "文化认同"))}</h4><p>${Math.round(S.identity == null ? 100 : S.identity)} · ${esc(levelOf(IDENTITY_LEVELS, S.identity == null ? 100 : S.identity, true))}</p>
+        <h4>${tx(L("Court and land (decay)", "朝政与土地（腐朽度）"))}</h4><p>${Math.round(S.decay || 0)} · ${esc(levelOf(DECAY_LEVELS, S.decay || 0))}${S.flags.unequal ? ` · <span class="warn">${tx(L("unequal treaties", "不平等条约"))}</span>` : ""}</p>
         <h4>${t("pStab")} / ${t("pProsp")}</h4><p>${Math.round(S.stab)} / ×${S.prosp.toFixed(2)}</p>
         <h4>${t("institutions")} (${fmtNum(c.Gbase)})</h4><p>${Object.keys(S.inst).map(k => esc(tx(H.INST[k].n))).join(" · ")}</p>
         <h4>${t("economy")} (${fmtNum(c.Ebase)})</h4><p>${S.econ.map(k => esc(tx(H.ECON[k].n))).join(" · ")}</p>

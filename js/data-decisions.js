@@ -237,7 +237,7 @@
   add({ id: "B5", era: [2, 3], p: 48, c: s => s.rivals.some(r => r.met), t: L("Expansion", "扩张"),
     q: L("Our neighbours are weaker, richer or both. The generals and the merchants offer different futures.", "邻邦要么比我们弱，要么比我们富，或者两者皆是。将军与商人描绘了不同的未来。"),
     opts: [
-      { t: L("Conquer neighbours, build an empire", "征服邻邦，建立帝国"), fx: { battle: { foe: "neighbors", str: 0.9, win: { pop: 0.2, prosp: 0.1, system: "early_empire", tag: "conquerors", queue: [{ ev: "rebellion", d: [1, 4], p: 0.5 }] }, lose: { stab: -10, pop: -0.05 } }, rel: -1 } },
+      { t: L("Conquer neighbours, build an empire", "征服邻邦，建立帝国"), fx: { battle: { foe: "neighbors", str: 0.9, win: { pop: 0.2, prosp: 0.1, realm: 2, system: "early_empire", tag: "conquerors", queue: [{ ev: "rebellion", d: [1, 4], p: 0.5 }] }, lose: { stab: -10, pop: -0.05 } }, rel: -1 } },
       { t: L("Trade league and marriage alliances", "贸易联盟与联姻"), fx: { prosp: 0.08, stab: 5, rel: 1 } },
       { t: L("Fortify and defend", "加固防守"), fx: { def: 0.3, growth: -0.05, tag: "fortress" } }
     ] });
@@ -316,6 +316,25 @@
       { t: L("Join the long-distance trade", "加入长途贸易"), fx: { prosp: 0.2, econ: "trade_routes", rel: 1, techChance: 0.6, queue: [{ ev: "imported_epidemic", d: [1, 4], p: 0.5, hint: L("Strangers bring more than goods.", "陌生人带来的不只是货物。") }] } },
       { t: L("Control and tax it", "控制并征税"), fx: { prosp: 0.1, mil: -0.05, econ: "trade_routes", rel: -1 } },
       { t: L("Stay apart", "保持隔绝"), fx: { flag: "isolated", research: -0.05 } }
+    ] });
+
+  // Expansion beyond the homeland: repeatable while there is room to grow (realm size)
+  add({ id: "GROW", era: [1, 6], p: 65, repeat: 10, c: s => s.turn >= 6 && s.pop > H.calc(s).K * 0.5, t: L("Room to grow", "向外发展"),
+    q: L("Every valley you hold is full. Beyond the border lie empty uplands and the fields of weaker neighbours.", "你们拥有的每一片河谷都住满了人。边境之外，是空旷的高地，还有较弱邻邦的田地。"),
+    opts: [
+      { t: L("Send settlers to new land", "派人去开拓新土地"), fx: { realm: 1, prosp: -0.03, eco: -3, stab: -2 } },
+      { t: L("Take the neighbours' fields", "夺取邻邦的田地"), c: s => s.rivals.some(r => r.met) && s.era >= 2, lock: L("Needs known neighbours and the Bronze Age", "需要已接触的邻邦和青铜时代"),
+        fx: { rel: -1, battle: { foe: "neighbors", str: 0.9, win: { realm: 1, pop: 0.08, tag: "conquerors" }, lose: { stab: -8, pop: -0.04 } } } },
+      { t: L("Farm what we have more intensively", "精耕现有的土地"), fx: { focus: { Agr: 1.1 }, stab: 3 } }
+    ] });
+
+  // A closed country? (sets up the forced opening in the Enlightenment and Industrial ages; see black_ships)
+  add({ id: "CLOSE", era: [4, 5], p: 44, c: s => s.rivals.some(r => r.met) && !s.flags.isolated, t: L("Foreign ships and foreign gods", "外国的船，外国的神"),
+    q: L("Foreign traders and missionaries arrive in growing numbers. Some lords grow rich from them. Others call them a threat to the realm.", "外国商人和传教士越来越多。一些领主借此发了财，另一些人则说他们威胁国家。"),
+    opts: [
+      { t: L("Close the country", "闭关锁国"), fx: { flag: "closed", stab: 8, identity: 10, research: -0.05 } },
+      { t: L("Trade through one licensed port only", "只开放一个特许港口"), fx: { flag: "oneport", prosp: 0.03 } },
+      { t: L("Open the ports to all", "向所有人开放港口"), fx: { prosp: 0.08, rel: 1, techChance: 0.3, queue: [{ ev: "imported_epidemic", d: [1, 4], p: 0.3 }] } }
     ] });
 
   // Medieval trigger (offered in the Classical Age)
@@ -405,7 +424,7 @@
   add({ id: "R3", era: [5, 6], p: 56, c: s => has(s, "caravel"), t: L("Beyond the sea", "大海的彼岸"),
     q: L("Our ships can now cross the open ocean. On the other side lie new lands and new peoples.", "我们的船如今能横渡大洋。彼岸有新的土地，也有新的民族。"),
     opts: [
-      { t: L("Overseas colonies", "海外殖民"), fx: { econ: "colonization", pop: 0.1, eco: -5, tag: "colonial", queue: [{ ev: "independence_war", d: [6, 12], p: 0.7, hint: L("The colonies will not always obey.", "殖民地不会永远顺从。") }] } },
+      { t: L("Overseas colonies", "海外殖民"), fx: { econ: "colonization", pop: 0.1, eco: -5, tag: "colonial", realm: 2, colonies: 2, queue: [{ ev: "independence_war", d: [6, 12], p: 0.7, hint: L("The colonies will not always obey.", "殖民地不会永远顺从。") }] } },
       { t: L("An overseas trade network, no conquest", "海外贸易网络，不征服"), fx: { econ: "trade_network", stab: 10, inst: "consulates", tag: "trusted_partner", rel: 1 } },
       { t: L("Stay home", "留在本土"), fx: { stab: 5, focus: { Nav: 0.85 } } }
     ] });
@@ -471,9 +490,9 @@
   add({ id: "X5", era: [6, 6], p: 50, c: s => tag(s, "colonial") || has(s, "steamship"), t: L("Empire", "帝国"),
     q: L("Steamships and rifles have made it easy to rule distant lands. The great powers race for what is left.", "蒸汽船与步枪让统治遥远的土地变得轻而易举。列强争相瓜分剩下的地方。"),
     opts: [
-      { t: L("Expand the colonial empire", "扩张殖民帝国"), fx: { prosp: 0.1, mil: 0.1, tag: "colonial", system: "colonial_empire", rel: -1, queue: [{ ev: "great_war", d: [2, 6], p: 0.5 }] } },
+      { t: L("Expand the colonial empire", "扩张殖民帝国"), fx: { prosp: 0.1, mil: 0.1, tag: "colonial", realm: 3, colonies: 3, system: "colonial_empire", rel: -1, queue: [{ ev: "great_war", d: [2, 6], p: 0.5 }] } },
       { t: L("A free-trade empire of influence", "以影响力维持的自由贸易帝国"), fx: { prosp: 0.08, rel: -1 } },
-      { t: L("Give up colonies early", "及早放弃殖民地"), fx: { stab: -5, flag: "decolonized", untag: "colonial" } }
+      { t: L("Give up colonies early", "及早放弃殖民地"), fx: { stab: -5, flag: "decolonized", untag: "colonial", loseColonies: true } }
     ] });
 
   add({ id: "X6", era: [6, 7], p: 70, c: s => s.ideas.includes("utopian_socialism") || s.ideas.includes("marxism"), t: L("The red flag", "红旗"),
@@ -529,7 +548,7 @@
   add({ id: "A5", era: [7, 7], p: 80, c: s => tag(s, "colonial"), t: L("Colonies demand freedom", "殖民地要求独立"),
     q: L("Across the empire, colonized peoples demand their independence.", "整个帝国各地，被殖民的民族纷纷要求独立。"),
     opts: [
-      { t: L("Grant independence peacefully", "和平给予独立"), fx: { prosp: -0.1, stabT: 0.5, untag: "colonial", rel: 1 } },
+      { t: L("Grant independence peacefully", "和平给予独立"), fx: { prosp: -0.1, stabT: 0.5, untag: "colonial", loseColonies: true, rel: 1 } },
       { t: L("Fight to keep them", "以武力保住它们"), fx: { mil: -0.1, prosp: -0.15, stab: -15, counter: "wars" } }
     ] });
 

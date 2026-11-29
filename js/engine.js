@@ -109,7 +109,8 @@
       branch: { Wpn: 1, Tool: 1, Agr: 1, Con: 1, Med: 1, Nav: 1, Know: 1, Enr: 1, Info: 1 },
       mods: {}, timed: [], flags: {}, counters: {}, queue: [], done: {}, evLast: {}, lastEvent: null, badStreak: 0,
       rivals: [], res: {}, log: [], eraTurns: [0], ageTurns: 0, ageing: 0, zeroEco: 0, darkCount: 0,
-      step: null, steps: [], over: null, endless: false, vassalTurns: 0, lastWarTurn: 0, pendingIdeas: [], forced: []
+      step: null, steps: [], over: null, endless: false, vassalTurns: 0, lastWarTurn: 0, pendingIdeas: [], forced: [],
+      realm: 1, colonies: 0, identity: 100, decay: 10
     };
     const diff = s.diff === "random" ? "any" : s.diff;
     const st = rollStart(s, diff);
@@ -155,7 +156,9 @@
     const climK = { C12: 0.55, C10: 0.8, C4: 0.85, C11: 0.85 }[s.clim] || 1;
     const ecoK = [1, 1, 0.9, 0.75, 0.5][el];
     const envBase = [200, 260, 380, 500][env.food];
-    const K = Math.max(30, envBase * era.K * (1 + modSum(s, "K")) * climK * ecoK * Math.max(0.3, food));
+    const home = Math.max(1, (s.realm || 1) - (s.colonies || 0));
+    const realmK = (1 + 0.08 * (home - 1)) * (s.flags.reservation ? 0.7 : 1);
+    const K = Math.max(30, envBase * era.K * (1 + modSum(s, "K")) * climK * ecoK * Math.max(0.3, food) * realmK);
     const health = modSum(s, "health");
     let T = 0;
     for (const id of s.techs) if (!s.dormant.includes(id)) T += H.ERAS[H.TECHS[id].era].value;
@@ -171,7 +174,8 @@
     let rp = era.value * 2.2 * popF * stabF * (0.7 + 0.3 * s.prosp) * Math.max(0.3, res);
     if (s.darkAge && s.stab <= 0) rp = 0;
     const wpn = s.techs.filter(id => H.TECHS[id].br === "Wpn" && !s.dormant.includes(id)).length;
-    const mil = Math.sqrt(Math.max(1, s.pop)) * (1 + 0.12 * wpn + 0.15 * s.era) * (0.7 + 0.3 * s.prosp) * (0.5 + s.stab / 100) * Math.max(0.3, 1 + modSum(s, "mil"));
+    const mil = Math.sqrt(Math.max(1, s.pop)) * (1 + 0.12 * wpn + 0.15 * s.era) * (0.7 + 0.3 * s.prosp) * (0.5 + s.stab / 100) * Math.max(0.3, 1 + modSum(s, "mil"))
+      * (1 + 0.04 * ((s.realm || 1) - 1)) * (1 - Math.max(0, (s.decay || 0) - 50) / 200);
     return { K, food, health, T, E: Math.round(E * s.prosp), Ebase: E, G: Math.round(Ipts * (0.5 + s.stab / 200)), Gbase: Ipts, le, fert, rp, mil, el };
   };
 
@@ -203,7 +207,7 @@
 
   // ------------------------------------------------------------ Effects
   // Returns list of chips: {k, v, ...}
-  const NUM_MODS = ["food", "mil", "health", "growth", "K", "def", "famine", "disaster", "research", "landslide", "fert", "tsunamiDmg", "floodDmg", "droughtDmg", "quakeDmg", "stormDmg", "floodRisk", "droughtRisk", "landslideRisk", "fireRisk", "stormRisk", "immPox", "immFever", "immPlague", "immFlu", "ecoT", "stabT", "prospT", "zealT"];
+  const NUM_MODS = ["food", "mil", "health", "growth", "K", "def", "famine", "disaster", "research", "landslide", "fert", "tsunamiDmg", "floodDmg", "droughtDmg", "quakeDmg", "stormDmg", "floodRisk", "droughtRisk", "landslideRisk", "fireRisk", "stormRisk", "immPox", "immFever", "immPlague", "immFlu", "ecoT", "stabT", "prospT", "zealT", "decayT"];
 
   function rv(s, v) { return Array.isArray(v) ? range(s, v[0], v[1]) : v; }
 
@@ -228,7 +232,7 @@
       chips.push({ k: "pop", v: f, a: before, b: s.pop });
     }
     if (fx.famineHit != null) {
-      let loss = rv(s, fx.famineHit) * Math.max(0.1, 1 + modSum(s, "famine"));
+      let loss = rv(s, fx.famineHit) * Math.max(0.1, 1 + modSum(s, "famine")) * (1 + Math.max(0, (s.decay || 0) - 40) / 100);
       const f = -loss * 0.3;
       const before = s.pop;
       s.pop = Math.max(0, Math.round(s.pop * (1 + f)));
@@ -244,6 +248,12 @@
     NUM_MODS.forEach(k => {
       if (fx[k] != null && fx[k] !== 0) { const v = rv(s, fx[k]); s.mods[k] = (s.mods[k] || 0) + v; chips.push({ k: "mod", m: k, v }); }
     });
+    if (fx.realm) changeRealm(s, Math.round(rv(s, fx.realm)), chips, fx.colonies ? Math.round(fx.colonies) : 0, fx.dispossess);
+    if (fx.loseColonies && s.colonies) { const n = s.colonies; s.colonies = 0; changeRealm(s, -n, chips, 0); }
+    if (fx.identity != null) { const v = Math.round(rv(s, fx.identity)); s.identity = clamp((s.identity == null ? 100 : s.identity) + v, 0, 100); if (v) chips.push({ k: "identity", v }); }
+    if (fx.decay != null) { const v = Math.round(rv(s, fx.decay)); s.decay = clamp((s.decay || 0) + v, 0, 100); if (v) chips.push({ k: "decay", v }); }
+    if (fx.decaySet != null) { const v = fx.decaySet - (s.decay || 0); s.decay = fx.decaySet; if (Math.round(v)) chips.push({ k: "decay", v: Math.round(v) }); }
+    if (fx.free && s.flags.vassal) liberate(s, chips);
     if (fx.focus) for (const br in fx.focus) { s.branch[br] = clamp((s.branch[br] || 1) * fx.focus[br], 0.3, 5); chips.push({ k: "focus", br, v: fx.focus[br] }); }
     if (fx.timed) fx.timed.forEach(t => { s.timed.push({ k: t.k, v: t.v, n: t.n }); chips.push({ k: "timed", m: t.k, v: t.v, n: t.n }); });
     if (fx.econ) [].concat(fx.econ).forEach(id => { if (!s.econ.includes(id)) { s.econ.push(id); chips.push({ k: "econ", id }); log(s, { k: "econ", id }); } });
@@ -261,7 +271,11 @@
     if (fx.flag) {
       if (typeof fx.flag === "object" && !Array.isArray(fx.flag)) Object.assign(s.flags, fx.flag);
       else [].concat(fx.flag).forEach(f => { if (f) s.flags[f] = true; });
-      if (s.flags.vassal && !s.vassalSince) { s.vassalSince = s.turn; chips.push({ k: "vassal" }); log(s, { k: "vassal" }); }
+      if (s.flags.vassal && !s.vassalSince) {
+        s.vassalSince = s.turn; chips.push({ k: "vassal" }); log(s, { k: "vassal" });
+        // life under foreign rule (§absorption): the conquerors' court, faith and language
+        [["foreign_court", 1, 2, 1], ["conquerors_faith", 2, 4, 0.8], ["rulers_tongue", 3, 6, 0.8]].forEach(q => s.queue.push({ ev: q[0], at: s.turn + randInt(s, q[1], q[2]), p: q[3] }));
+      }
     }
     if (fx.counter) s.counters[fx.counter] = (s.counters[fx.counter] || 0) + 1;
     if (fx.queue) fx.queue.forEach(q => {
@@ -278,6 +292,11 @@
     if (fx.rpMed) { s.branch.Med = clamp((s.branch.Med || 1) * 1.05, 0.3, 5); s.rp += H.ERAS[s.era].value * 0.5; chips.push({ k: "focus", br: "Med", v: 1.05 }); }
     if (fx.ideaChance) queueIdea(s, true);
     if (fx.battle) resolveBattle(s, fx.battle, chips, ctx);
+    if (fx.gamble) {
+      const ok = rnd(s) < fx.gamble.p;
+      chips.push({ k: "result", r: ok ? "gambleWin" : "gambleLose" });
+      applyFx(s, ok ? fx.gamble.win : fx.gamble.lose, ctx).forEach(c => chips.push(c));
+    }
     if (fx.defy) {
       if (rnd(s) < 0.6) gameOver(s, "nuclear");
       else { s.stab = clamp(s.stab + 10, 0, 100); chips.push({ k: "note", t: L("They back down. For now.", "对方退缩了。至少暂时如此。") }); }
@@ -298,8 +317,42 @@
     if (!s.tagSrc[id] && ctx && ctx.dec) s.tagSrc[id] = { dec: ctx.dec, opt: ctx.opt, turn: s.turn };
     if (chips) chips.push({ k: "tag", id, lv: lv + 1 });
   }
+  // ------------------------------------------------------------ Realm (abstract size of the lands you hold)
+  function changeRealm(s, v, chips, col, dispossess) {
+    if (!v) return;
+    if (v > 0) { s.realm = (s.realm || 1) + v; s.colonies = (s.colonies || 0) + (col || 0); if (s.flags.reservation && s.realm - s.colonies > 1) s.flags.reservation = false; }
+    else {
+      let n = -v;
+      const home = s.realm - (s.colonies || 0);
+      if (col) { const c = Math.min(s.colonies, n); s.colonies -= c; s.realm -= c; n -= c; }
+      const can = Math.max(0, s.realm - (s.colonies || 0) - 1);
+      const take = Math.min(can, n);
+      s.realm -= take;
+      if (dispossess && n > take && !s.flags.reservation) { s.flags.reservation = true; if (chips) chips.push({ k: "reservation" }); log(s, { k: "reservation" }); }
+    }
+    if (chips) chips.push({ k: "realm", v, n: s.realm });
+    log(s, { k: "realm", v, n: s.realm });
+  }
+  H.changeRealm = changeRealm;
+  H.realmCap = function (s) {
+    const inst = { bureaucracy: 2, census: 1, written_law: 1, citizenship: 1, standing_army: 1 };
+    let c = 1 + Math.floor(s.era / 3);
+    for (const k in inst) if (s.inst[k]) c += inst[k];
+    ["roads", "railway", "telegraph"].forEach(id => { if (s.techs.includes(id)) c += 1; });
+    if (s.tags.integration) c += 1;
+    return c;
+  };
+  H.overreach = s => Math.max(0, (s.realm || 1) - (s.colonies || 0) - H.realmCap(s)) + 0.25 * (s.colonies || 0);
+  function liberate(s, chips) {
+    s.flags.vassal = false; s.vassalTurns = 0; s.vassalSince = 0; s.flags.resist = false;
+    s.stab = clamp(s.stab + 10, 0, 100);
+    if (chips) chips.push({ k: "note", t: L("Foreign rule ends", "外族统治结束") });
+    log(s, { k: "independence" });
+  }
+
   function setSystem(s, id, chips) {
     if (s.system === id || !H.SYSTEMS[id]) return;
+    if (s.era >= 2) s.decay = clamp((s.decay || 0) - 15, 0, 100);
     s.system = id;
     if (chips) chips.push({ k: "system", id });
     log(s, { k: "system", id });
@@ -392,12 +445,14 @@
     if (ratio > 1.5) {
       res = { stab: 5, mil: 0.02 };
       if (war.gift && rnd(s) < 0.5) res.tech = war.gift;
+      if (war.rival != null && rnd(s) < 0.5) res.realm = 1;
       chips.push({ k: "result", r: "decisive" });
     } else if (ratio > 1.0) { res = { pop: [-0.05, -0.02] }; chips.push({ k: "result", r: "win" }); }
     else if (ratio > 0.7) { res = { prosp: -0.05, K: -0.02 }; chips.push({ k: "result", r: "stalemate" }); }
-    else if (ratio > 0.4) { res = { pop: [-0.15, -0.05], prosp: -0.1, stab: -10, flag: "defeated" }; chips.push({ k: "result", r: "defeat" }); }
+    else if (ratio > 0.4) { res = { pop: [-0.15, -0.05], prosp: -0.1, stab: -10, flag: "defeated" }; if (!war.raid && s.era >= 2) res.realm = -1; chips.push({ k: "result", r: "defeat" }); }
     else {
       res = { pop: -0.1, prosp: war.colonial ? -0.25 : -0.1, stab: -15, flag: ["defeated", "vassal"] };
+      if (s.era >= 2) res.realm = -1;
       if (war.gift) res.tech = war.gift;
       chips.push({ k: "result", r: "conquest" });
     }
@@ -505,7 +560,14 @@
   H.optionOk = (s, o) => !o.c || o.c(s);
 
   // ------------------------------------------------------------ Turn flow
+  function migrate(s) {
+    if (s.realm == null) { s.realm = 1 + (s.tags.conquerors ? 2 : 0) + (s.tags.colonial ? 3 : 0); s.colonies = s.tags.colonial ? 3 : 0; }
+    if (s.identity == null) s.identity = 100;
+    if (s.decay == null) s.decay = 10;
+  }
+  H.migrate = migrate;
   H.startTurn = function (s) {
+    migrate(s);
     s.turn++; s.turnsInEra++;
     s.steps = [];
     s.step = { k: "decision", id: pickDecision(s) };
@@ -530,6 +592,7 @@
   };
 
   H.next = function (s) {
+    migrate(s);
     if (s.over && s.step && s.step.k !== "end") { s.steps = []; s.step = { k: "end", type: s.over }; return; }
     const st = s.steps.shift();
     if (!st) { H.startTurn(s); return; }
@@ -672,7 +735,8 @@
     // consequence queue first
     s.queue = s.queue.filter(q => {
       if (q.at > s.turn) return true;
-      if (rnd(s) < q.p && H.EVENT_BY_ID[q.ev] && out.length < 3) out.push({ id: q.ev, queued: true });
+      const qe = H.EVENT_BY_ID[q.ev];
+      if (rnd(s) < q.p && qe && (!qe.qc || qe.qc(s)) && out.length < 3) out.push({ id: q.ev, queued: true });
       return false;
     });
     // ideas
@@ -703,6 +767,7 @@
         if (e.cat === "disease") w *= el >= 3 ? 1.25 : el === 0 ? 0.9 : 1;
         if (e.cat === "disaster" || e.cat === "climate") w *= Math.max(0.3, 1 + modSum(s, "disaster") * 0.5);
         if (e.kind === "good" && s.badStreak >= 2) w *= 2.5;
+        if (e.id === "peasant_revolt" || e.id === "succession") w *= 1 + Math.max(0, (s.decay || 0) - 30) / 30;
         if (e.cat === "war" && s.flags.umbrella) w *= 0.5;
         if (e.cat === "war" && s.era === 0) w *= 0.5;
         items.push({ e, w });
@@ -735,9 +800,11 @@
     const el = ecoLevel(s.eco), zl = s.religion ? zealLevel(s.zeal) : 0;
     let target = 55 + [5, 0, 0, -5, -10][el] + [0, 5, 5, 0][zl] + (s.prosp - 1) * 20 - [0, 5, 5, 10][s.ageing];
     if (s.flags.vassal) target -= 10;
+    const over = H.overreach(s);
+    target -= 3 * over + Math.max(0, (s.decay || 0) - 50) * 0.25;
     s.stab = clamp(s.stab + (target - s.stab) * 0.08 + modSum(s, "stabT"), 0, 100);
     // prosperity
-    const ptarget = 1 + [0, 0, 0, -0.1, -0.2][el] - [0, 0.05, 0.1, 0.15][s.ageing] + (s.flags.vassal ? -0.15 : 0);
+    const ptarget = 1 + [0, 0, 0, -0.1, -0.2][el] - [0, 0.05, 0.1, 0.15][s.ageing] + (s.flags.vassal ? -0.15 : 0) - Math.min(0.12, 0.02 * over) - Math.max(0, (s.decay || 0) - 60) * 0.003 - (s.flags.unequal ? 0.05 : 0);
     s.prosp = clamp(s.prosp + (ptarget - s.prosp) * 0.06 + modSum(s, "prospT"), Math.max(0.5, 0.5 + (modSum(s, "prospFloor") || 0)), 1.5);
     // ecology (§3.5.2)
     let dN = 0;
@@ -800,8 +867,36 @@
       s.vassalTurns++;
       for (const t in s.tags) if (s.tags[t] < 3 && rnd(s) < 0.3) { s.tags[t]--; if (s.tags[t] <= 0) delete s.tags[t]; }
       if (!Object.keys(s.tags).length) gameOver(s, "absorbed");
-      else if (s.vassalTurns >= 5 && s.stab >= 35 && rnd(s) < 0.4) { s.flags.vassal = false; s.vassalTurns = 0; s.vassalSince = 0; s.stab = clamp(s.stab + 10, 0, 100); rep.notes.push({ k: "independence" }); log(s, { k: "independence" }); }
+      else if (s.vassalTurns >= 5 && s.stab >= 35 && rnd(s) < 0.4 + (s.flags.resist ? 0.2 : 0)) { liberate(s, null); rep.notes.push({ k: "independence" }); }
     }
+    // realm: provinces break away from an overstretched, unstable state
+    if (over >= 1 && s.stab < 30 && rnd(s) < 0.12 * over && s.realm - s.colonies > 1) {
+      const share = 1 / Math.max(2, s.realm);
+      s.pop = Math.max(10, Math.round(s.pop * (1 - share * 0.6)));
+      changeRealm(s, -1, null, 0);
+      s.decay = clamp(s.decay + 5, 0, 100);
+      rep.notes.push({ k: "breakaway" }); log(s, { k: "breakaway" });
+    }
+    // dynastic cycle: land and office concentrate in fewer hands
+    if (s.era >= 2 && !s.over) {
+      const G = H.GOV;
+      let d = G.democratic.includes(s.system) ? 0.5 : G.autocratic.includes(s.system) ? 2.5 : G.theocratic.includes(s.system) ? 1.8 : 1.3;
+      if (s.flags.inequality) d += 0.6;
+      d += 0.12 * Math.max(0, s.realm - 3) + 0.5 * over;
+      if (s.prosp < 0.8) d += 0.3;
+      d += modSum(s, "decayT") + range(s, -0.3, 0.3);
+      s.decay = clamp(s.decay + d, 0, 100);
+      const f = s.flags;
+      if (s.decay < 30) { f.dc1 = f.dc2 = f.dc3 = false; }
+      if (s.decay >= 85 && !f.dc3) { f.dc3 = true; s.forced.push({ id: "mandate_lost" }); }
+      else if (s.decay >= 65 && !f.dc2) { f.dc2 = true; s.forced.push({ id: "corrupt_court" }); }
+      else if (s.decay >= 45 && !f.dc1) { f.dc1 = true; s.forced.push({ id: "land_grab" }); }
+    }
+    // identity: erodes under foreign rule, slowly recovers in freedom
+    if (s.flags.vassal) s.identity = clamp(s.identity - 3, 0, 100);
+    else s.identity = clamp(s.identity + (s.flags.reservation ? 0.5 : 1.5), 0, 100);
+    if (s.identity <= 0) gameOver(s, "absorbed");
+    if (s.flags.unequal && s.era >= 7) s.flags.unequal = false;
     // rivals
     s.rivals.forEach(rv => { if (rv.met) rv.era = clamp(Math.max(rv.era, s.era + rv.off), 0, 9); });
     rivalNukeCheck(s);
@@ -820,6 +915,7 @@
     s.shelvedEra = s.era;
     const simple = { 0: "kin_band", 1: "chiefdom", 2: "chiefdom", 3: "early_monarchy", 4: "feudal", 5: "absolute", 6: "junta", 7: "junta", 8: "junta", 9: "junta" }[s.era];
     s.system = simple;
+    s.decay = Math.min(s.decay || 0, 20); s.flags.dc1 = s.flags.dc2 = s.flags.dc3 = false;
     s.prosp = clamp(s.prosp - 0.1, 0.5, 1.5);
     rep.notes.push({ k: "darkAge", n: shelf.length });
     log(s, { k: "dark" });

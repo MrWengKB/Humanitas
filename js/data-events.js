@@ -288,8 +288,8 @@
   add({ id: "independence_war", era: [5, 8], w: 0, c: s => tag(s, "colonial"), kind: "bad", cat: "war", img: "H07", t: L("The colonies rise", "殖民地起义"),
     x: L("The colonies declare independence and raise their own armies.", "殖民地宣布独立，组建了自己的军队。"),
     opts: [
-      { t: L("Let them go", "放手"), fx: { untag: "colonial", prosp: -0.1, stab: -3 } },
-      { t: L("Fight", "开战"), fx: { battle: { foe: "colonies", str: 0.9, win: { stab: 3 }, lose: { untag: "colonial", prosp: -0.15, stab: -10 } }, counter: "wars" } }
+      { t: L("Let them go", "放手"), fx: { untag: "colonial", loseColonies: true, prosp: -0.1, stab: -3 } },
+      { t: L("Fight", "开战"), fx: { battle: { foe: "colonies", str: 0.9, win: { stab: 3 }, lose: { untag: "colonial", loseColonies: true, prosp: -0.15, stab: -10 } }, counter: "wars" } }
     ] });
   add({ id: "fertility_fall", era: [6, 9], w: 0, kind: "neutral", cat: "social", img: "I12", t: L("Smaller families", "家庭变小了"),
     x: L("Educated parents in the cities choose to have fewer children.", "城市里受过教育的父母选择少生孩子。"), fx: { fert: -1 } });
@@ -479,6 +479,123 @@
       { t: L("Welcome them", "欢迎他们"), fx: { flag: "visitors", freeTech: true, techChance: 0.8, zeal: -15, stab: -4, tag: "first_contact" } },
       { t: L("Meet them, weapons ready", "会面，但做好武装准备"), fx: { flag: "visitors", mil: 0.15, freeTech: true, stab: 2 } },
       { t: L("Stay hidden", "保持隐蔽"), fx: { flag: "visitors", stab: 3 } }
+    ] });
+
+  // ============================================================ Forces of history: absorption, land loss, forced opening, the dynastic cycle
+  const ahead = s => s.rivals.some(r => r.met && r.era > s.era);
+  const vassal = s => !!s.flags.vassal;
+
+  // --- Absorption: life under foreign rule (queued when you become a vassal; see engine.js)
+  add({ id: "foreign_court", era: [1, 9], w: 0, qc: vassal, kind: "bad", cat: "social", img: "I05", t: L("A foreign dynasty", "外族王朝"),
+    x: L("The conquerors' king now sits on your throne. His officials need your scribes, your tax rolls and your priests to rule at all.", "征服者的国王如今坐上了你们的王座。他的官员离不开你们的书吏、税册和祭司，否则根本无法统治。"),
+    opts: [
+      { t: L("Serve them, and teach them our ways", "为他们效力，同时把我们的方式教给他们"), fx: { identity: 10, stab: 3, queue: [{ ev: "conquerors_absorbed", d: [3, 6], p: 0.6, hint: L("Conquerors who rule through your customs may end up living by them.", "借你们的习俗来统治的征服者，最后可能也会按这些习俗生活。") }] } },
+      { t: L("Adopt their customs to rise at court", "学习他们的习俗，在朝中晋升"), fx: { identity: -20, prosp: 0.08, techChance: 0.5 } },
+      { t: L("Resist in secret", "暗中反抗"), fx: { identity: 15, stab: -10, flag: "resist" } }
+    ] });
+  add({ id: "conquerors_faith", era: [1, 9], w: 0, qc: s => vassal(s) && !!s.religion, kind: "bad", cat: "social", img: "I08", t: L("The conquerors' faith", "征服者的信仰"),
+    x: L("New temples rise for the rulers' gods. Converts pay lower taxes and win the best posts.", "为统治者的神灵修建的新神庙拔地而起。改宗者缴税更少，还能得到最好的职位。"),
+    opts: [
+      { t: L("Convert", "改宗"), fx: { identity: -20, stab: 5, zeal: -30 } },
+      { t: L("Keep our faith in private", "私下保留我们的信仰"), fx: { identity: 5, zeal: 10, stab: -5 } },
+      { t: L("Defy them openly", "公开反抗"), fx: { identity: 10, zeal: 20, stab: -15, pop: -0.03 } }
+    ] });
+  add({ id: "rulers_tongue", era: [1, 9], w: 0, qc: vassal, kind: "bad", cat: "social", img: "I03", t: L("The old language fades", "古老的语言渐渐消逝"),
+    x: L("Laws, contracts and schools now use the rulers' language. Children answer their grandparents in a foreign tongue.", "法律、契约和学校如今都用统治者的语言。孩子们用外族的语言回答祖父母的话。"),
+    opts: [
+      { t: L("Learn the rulers' language", "学习统治者的语言"), fx: { identity: -20, research: 0.05 } },
+      { t: L("Keep our own scribes and schools", "保留我们自己的书吏和学校"), fx: { identity: 10, prosp: -0.05 } },
+      { t: L("Write our tongue in their script", "用他们的文字书写我们的语言"), fx: { identity: 5, research: 0.02 } }
+    ] });
+  add({ id: "conquerors_absorbed", era: [1, 9], w: 0, qc: vassal, kind: "good", cat: "social", img: "I14", t: L("The conquerors are conquered", "征服者被征服了"),
+    x: L("Three generations on, the conquerors speak your language, pray at your temples and keep your calendar. Their dynasty now rules as one of you.", "三代人之后，征服者说着你们的语言，在你们的神庙里祈祷，遵循你们的历法。他们的王朝如今以你们的一员的身份统治。"),
+    fx: { free: true, identity: 15, tag: "enduring_culture" } });
+
+  // --- Land loss to settlers (only when a met neighbour is technologically ahead of you)
+  add({ id: "settlers", era: [4, 6], w: 2.5, c: s => ahead(s) && !vassal(s) && (s.counters.settlers || 0) < 3, kind: "bad", cat: "social", img: "I17", t: L("Settlers on the frontier", "边疆来了定居者"),
+    x: L("Farmers from a stronger, richer land are clearing fields on your frontier, and their soldiers stand behind them.", "来自一个更强大、更富有国度的农民正在你们的边疆开垦田地，他们的士兵就站在身后。"),
+    opts: [
+      { t: L("Sign a treaty: give up the frontier for peace", "签订条约：让出边疆，换取和平"), fx: { counter: "settlers", realm: -1, dispossess: true, prosp: 0.03, stab: -5, queue: [{ ev: "treaty_broken", d: [2, 5], p: 0.7, hint: L("A treaty is only as strong as those who must keep it.", "条约的力量取决于守约的人。") }] } },
+      { t: L("Resist with arms", "武装抵抗"), fx: { counter: "settlers", battle: { foe: "settlers", str: 1.3, win: { stab: 5, identity: 5 }, lose: { realm: -1, dispossess: true, pop: -0.08, stab: -10 } } } },
+      { t: L("Learn their ways to deal with them as equals", "学习他们的方式，以平等身份打交道"), fx: { counter: "settlers", identity: -15, techChance: 0.6, prosp: 0.03 } },
+      { t: L("Move further inland", "向内陆迁移"), fx: { counter: "settlers", realm: -1, dispossess: true, pop: -0.04, stab: -3 } }
+    ] });
+  add({ id: "treaty_broken", era: [4, 7], w: 0, qc: s => !vassal(s), kind: "bad", cat: "social", img: "I09", t: L("The treaty is broken", "条约被撕毁"),
+    x: L("Gold has been found inside the treaty line. Within a season the line is redrawn, and more settlers arrive.", "在条约划定的界线内发现了金矿。不到一个季节，界线就被重新划定，更多的定居者涌了进来。"),
+    opts: [
+      { t: L("Appeal to their courts", "向他们的法庭申诉"), fx: { prosp: -0.03, gamble: { p: 0.35, win: { stab: 5 }, lose: { realm: -1, dispossess: true, stab: -5 } } } },
+      { t: L("Fight for the treaty line", "为条约界线而战"), fx: { battle: { foe: "settlers", str: 1.4, win: { stab: 5 }, lose: { realm: -1, dispossess: true, pop: -0.1, stab: -10 } } } },
+      { t: L("Accept a smaller homeland", "接受更小的家园"), fx: { realm: -1, dispossess: true, prosp: -0.05, queue: [{ ev: "forced_removal", d: [2, 5], p: 0.5 }] } }
+    ] });
+  add({ id: "forced_removal", era: [4, 7], w: 0, qc: s => !vassal(s) && s.realm - s.colonies <= 2, kind: "bad", cat: "social", img: "I16", t: L("The long road", "漫漫长路"),
+    x: L("Soldiers order your people to leave their homeland for distant land the newcomers do not want. Many will not survive the journey.", "士兵命令你的族群离开家园，迁往新来者不要的遥远土地。许多人将熬不过这段旅程。"),
+    opts: [
+      { t: L("Go, and keep the people together", "上路，让族人不离不散"), fx: { pop: -0.15, realm: -2, dispossess: true, identity: -10, stab: -15 } },
+      { t: L("Refuse to leave", "拒绝离开"), fx: { battle: { foe: "soldiers", str: 1.8, win: { stab: 10, identity: 10 }, lose: { pop: -0.2, realm: -2, dispossess: true, stab: -20 } } } },
+      { t: L("Petition the wider world", "向外部世界请愿"), c: s => s.era >= 5, lock: L("Needs the Enlightenment", "需要启蒙时代"), fx: { gamble: { p: 0.4, win: { stab: 5, rel: 1 }, lose: { pop: -0.1, realm: -2, dispossess: true, identity: -5, stab: -10 } } } }
+    ] });
+  add({ id: "distant_schools", era: [5, 7], w: 1.5, c: s => (s.flags.reservation || vassal(s)) && ahead(s) && s.identity > 20, kind: "bad", cat: "social", img: "I03", t: L("Schools far from home", "远离家乡的学校"),
+    x: L("The newcomers' government takes children to distant schools to raise them in its own language and faith.", "新来者的政府把孩子们带到遥远的学校，用他们自己的语言和信仰抚养长大。"),
+    opts: [
+      { t: L("Hide the children and teach them in secret", "把孩子藏起来，秘密地教他们"), fx: { identity: 5, stab: -10 } },
+      { t: L("Let them go, hoping they learn to defend us", "让他们去，盼着他们学会保护我们"), fx: { identity: -20, research: 0.03 } },
+      { t: L("Protest and petition", "抗议与请愿"), fx: { identity: -5, stab: -5, rel: -1 } }
+    ] });
+  add({ id: "land_claims", era: [7, 9], w: 2, c: s => s.flags.reservation, kind: "good", cat: "social", img: "I09", t: L("The land claims", "土地诉讼"),
+    x: L("A new generation of lawyers, elders and activists takes the old treaties to court, and the world is watching.", "新一代的律师、长老和社会活动家把旧条约告上了法庭，全世界都在关注。"),
+    opts: [
+      { t: L("Pursue the claims to the end", "把诉讼进行到底"), fx: { realm: 1, identity: 15, stab: 5, prosp: -0.03 } },
+      { t: L("Settle for compensation", "接受赔偿和解"), fx: { prosp: 0.08, identity: 5 } }
+    ] });
+
+  // --- Forced opening (follows a closed-country policy; see decision CLOSE)
+  add({ id: "black_ships", era: [5, 6], w: 3, c: s => (s.flags.isolated || s.flags.closed || s.flags.oneport) && !s.flags.opened && !vassal(s), kind: "bad", cat: "war", img: "H07", t: L("Ships of iron at the harbour", "钢铁战舰驶入港口"),
+    x: L("Smoking, steam-driven warships anchor in your harbour. Their admiral demands open ports, trading rights and coaling stations, and points to his guns.", "冒着浓烟的蒸汽战舰在你的港口下锚。舰队司令要求开放港口、通商权和加煤站，并指了指他的大炮。"),
+    opts: [
+      { t: L("Open the ports", "开放港口"), fx: { flag: { opened: true, unequal: true, isolated: false, closed: false, oneport: false }, prosp: -0.05, stab: -10, identity: -5, queue: [{ ev: "modernize_question", d: [1, 2], p: 1 }] } },
+      { t: L("Refuse, and fire on them", "拒绝，并向他们开炮"), fx: { battle: { foe: "fleet", str: 2.2, win: { stab: 10, rel: -1, queue: [{ ev: "black_ships", d: [3, 6], p: 0.8, hint: L("They will be back, with more ships.", "他们会回来的，带着更多的战舰。") }] },
+        lose: { flag: { opened: true, unequal: true, isolated: false, closed: false, oneport: false }, realm: -1, prosp: -0.15, stab: -15, queue: [{ ev: "modernize_question", d: [1, 2], p: 1 }] } } } },
+      { t: L("Stall them with endless talks", "用没完没了的谈判拖住他们"), fx: { stab: -3, queue: [{ ev: "black_ships", d: [2, 4], p: 0.9, hint: L("Talks can only buy time.", "谈判只能争取时间。") }] } }
+    ] });
+  add({ id: "modernize_question", era: [5, 7], w: 0, kind: "neutral", cat: "social", img: "I10", t: L("Change or perish", "变革，还是灭亡"),
+    x: L("The foreigners' guns have shown how far behind you are. Young officials say you must learn everything from them, at once. The old court says that would destroy who you are.", "外国人的大炮让你们看清了自己落后了多远。年轻的官员说必须马上向他们学习一切。旧朝廷则说，这样会毁掉你们的根本。"),
+    opts: [
+      { t: L("Remake the country from top to bottom", "自上而下彻底改造国家"), fx: { freeTech: true, techChance: 1, focus: { Wpn: 1.2, Enr: 1.2, Know: 1.2 }, stab: -10, identity: -10, decaySet: 15, tag: "modernizers", queue: [{ ev: "treaties_revised", d: [4, 8], p: 0.8 }] } },
+      { t: L("Borrow their machines, keep our ways", "借用他们的机器，保留我们的方式"), fx: { techChance: 0.7, stab: -3, identity: -3, queue: [{ ev: "drug_trade", d: [1, 4], p: 0.5 }] } },
+      { t: L("Return to the old ways", "回归旧道"), fx: { stab: 10, identity: 10, decay: 10, timed: [{ k: "research", v: -0.1, n: 4 }], queue: [{ ev: "war_colonial", d: [2, 4], p: 0.7, hint: L("Weakness invites the hungry.", "软弱会招来贪婪的人。") }] } }
+    ] });
+  add({ id: "drug_trade", era: [5, 6], w: 1.5, c: s => s.flags.unequal, kind: "bad", cat: "econ", img: "I14", t: L("A trade in poison", "毒品贸易"),
+    x: L("Foreign merchants pay for your silk and tea with a cheap, addictive drug. Silver drains out of the country, and the dens fill.", "外国商人用一种廉价的成瘾毒品来换你们的丝绸和茶叶。白银源源流出国境，烟馆里人满为患。"),
+    opts: [
+      { t: L("Ban it and burn the stocks", "禁绝它，焚毁存货"), fx: { stab: 5, health: 0.02, queue: [{ ev: "war_colonial", d: [1, 3], p: 0.7, hint: L("The merchants' governments will not take this quietly.", "那些商人背后的政府不会善罢甘休。") }] } },
+      { t: L("Legalise and tax it", "合法化并征税"), fx: { prosp: 0.03, health: -0.05, stab: -5, decay: 5 } },
+      { t: L("Let it be", "听之任之"), fx: { prosp: -0.1, health: -0.05, stab: -10, decay: 10 } }
+    ] });
+  add({ id: "treaties_revised", era: [5, 8], w: 0, qc: s => s.flags.unequal, kind: "good", cat: "econ", img: "I14", t: L("Equal at last", "终于平起平坐"),
+    x: L("Your new navy and factories have made the foreigners think again. One by one, the unequal treaties are torn up.", "你们新建的海军和工厂让外国人不得不重新掂量。不平等条约被一个接一个地废除了。"),
+    fx: { flag: { unequal: false }, stab: 8, prosp: 0.05, identity: 5 } });
+
+  // --- The dynastic cycle (forced by the engine when decay crosses 45, 65 and 85)
+  add({ id: "land_grab", era: [2, 9], w: 0, kind: "bad", cat: "social", img: "I06", t: L("Land in a few hands", "土地集中到少数人手里"),
+    x: L("Great families have bought up or seized the land of ruined farmers. Fewer people pay taxes, and more work for a lord.", "豪门大族收购或强占了破产农民的土地。纳税的人越来越少，给地主干活的人越来越多。"),
+    opts: [
+      { t: L("Land reform: give the land back to farmers", "土地改革：把土地还给农民"), fx: { decay: -25, stab: -8, prosp: -0.05 } },
+      { t: L("Tax the great estates", "向大庄园征税"), fx: { decay: -12, prosp: 0.03, stab: -3 } },
+      { t: L("Leave it be", "听之任之"), fx: { prosp: 0.05, decay: 8 } }
+    ] });
+  add({ id: "corrupt_court", era: [2, 9], w: 0, kind: "bad", cat: "social", img: "I05", t: L("A corrupt court", "腐败的朝廷"),
+    x: L("Offices are bought and sold. Officials who paid for their posts squeeze the provinces to earn it back.", "官职被明码标价地买卖。花钱买官的官员压榨地方，好把本钱捞回来。"),
+    opts: [
+      { t: L("Purge the officials", "清洗官员"), fx: { decay: -20, stab: -10 } },
+      { t: L("Choose officials by examination", "以考试选拔官员"), c: s => has(s, "writing"), lock: L("Needs Writing", "需要文字"), fx: { decay: -15, prosp: -0.03, inst: "bureaucracy", tag: "scholar_officials" } },
+      { t: L("Look the other way", "睁一只眼闭一只眼"), fx: { decay: 5, prosp: 0.03 } }
+    ] });
+  add({ id: "mandate_lost", era: [2, 9], w: 0, kind: "bad", cat: "social", img: "I07", t: L("Heaven withdraws its favour", "天命已失"),
+    x: L("Floods, hunger and rebellion all come at once, and people say the rulers have lost the right to rule. Armies of the desperate march on the capital.", "洪水、饥荒和叛乱接踵而至，人们说统治者已经失去了统治的资格。走投无路的人们组成大军，向都城进发。"),
+    opts: [
+      { t: L("A rebel leader founds a new dynasty", "起义领袖开创新的王朝"), fx: { decaySet: 15, stab: -15, pop: -0.05, prosp: -0.05 } },
+      { t: L("Crush the rebels and hold the throne", "镇压叛军，守住王位"), fx: { battle: { foe: "rebels", str: 1.0, win: { decay: -25, stab: -5 }, lose: { decaySet: 15, stab: -25, pop: -0.1 } } } },
+      { t: L("Invite outside strongmen to restore order", "请外部强人来恢复秩序"), c: s => s.rivals.some(r => r.met), lock: L("No foreign power to call on", "没有可求助的外国势力"), fx: { decaySet: 20, stab: 10, flag: "vassal", system: null } }
     ] });
 
   // ============================================================ Disaster responses

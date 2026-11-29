@@ -92,6 +92,8 @@
     cough_survivors: { n: L("Coughing Season Survivors", "咳病季幸存者"), m: { immFlu: 0.4 } },
     wave_wary: { n: L("Wave-wary", "畏浪"), m: { tsunamiDmg: -0.4 } },
     tourism: { n: L("Tourism", "旅游业"), m: { prospT: 0.003 } },
-    nomad_fear: { n: L("Steppe Memory", "草原记忆"), m: { def: 0.1 } }
+    nomad_fear: { n: L("Steppe Memory", "草原记忆"), m: { def: 0.1 } },
+    enduring_culture: { n: L("Enduring Culture", "坚韧的文化"), m: { stabT: 0.2 }, leg: L("The People Who Absorbed Their Conquerors", "同化了征服者的民族") },
+    modernizers: { n: L("Swift Modernizers", "急速现代化者"), m: { research: 0.05 }, leg: L("The Swift Learners", "迅速学习者") }
   };
 })();
