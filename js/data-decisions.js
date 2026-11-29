@@ -86,11 +86,11 @@
       { t: L("Trade it to neighbours", "拿去和邻居交换"), fx: { econ: "barter", tag: "traders", flag: "strangersArrived" } }
     ] });
 
-  add({ id: "BAND", era: [0, 0], p: 80, c: s => s.system === "kin_band" && s.pop > 150 && !s.flags.bandSplit,
+  add({ id: "BAND", era: [0, 0], p: 80, c: s => s.system === "kin_band" && s.pop > 110 && !s.flags.bandSplit,
     t: L("The band has grown too large", "群体变得太大了"),
     q: L("There are too many faces to know them all. Quarrels between families no longer end at the fire.", "人多得已经认不全了。家族之间的争吵，篝火边再也平息不了。"),
     opts: [
-      { t: L("Split into two bands", "分成两个群体"), fx: { pop: -0.4, stab: 10, flag: "bandSplit" } },
+      { t: L("Split into two bands", "分成两个群体"), fx: { pop: -0.4, stab: 10, flag: "bandSplit", kinSplit: { rel: 3, kinShare: 0.4 } } },
       { t: L("Form an assembly of all families", "成立所有家族的议事会"), fx: { system: "egalitarian", inst: "customary_law", flag: "bandSplit" } },
       { t: L("Let the elders hold court", "由长老来裁断纷争"), fx: { inst: "customary_law", stab: 5, flag: "bandSplit" } }
     ] });

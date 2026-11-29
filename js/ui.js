@@ -94,6 +94,12 @@
       case "identity": return `${tx(L("Identity", "认同"))} ${sgn(c.v)}`;
       case "decay": return `${tx(L("Decay", "腐朽"))} ${sgn(c.v)}`;
       case "reservation": return tx(L("Confined to a reserved land", "被限制在保留地内"));
+      case "loyalty": return `${tx(L("Lords' loyalty", "诸侯忠诚"))} ${sgn(c.v)}`;
+      case "kinNew": return tx(L("A kin people goes its own way: {r}", "一支同族自立门户：{r}"), { r: H.rivalName(S.rivals[c.r]) });
+      case "kinJoin": return tx(L("They join {r}", "他们投奔了{r}"), { r: H.rivalName(S.rivals[c.r]) });
+      case "kinBack": return tx(L("{r} rejoin your people", "{r}重新回归你的族群"), { r: H.rivalName(S.rivals[c.r]) });
+      case "kinSplitP": return tx(L("Part of the people goes its own way", "一部分族人将自立门户"));
+      case "reuniteP": return tx(L("Reunite with your kin", "与同族重新合一"));
       case "loseColonies": return tx(L("The colonies are lost", "失去殖民地"));
       case "free": return tx(L("Foreign rule ends", "外族统治结束"));
       case "gamble": return tx(L("Uncertain outcome ({p}% chance)", "结果难料（成功率 {p}%）"), { p: Math.round(c.p * 100) });
@@ -150,7 +156,8 @@
     if (c.k === "stab" && c.r) v = c.r[0] + c.r[1];
     if (c.k === "famine" || c.k === "untag" || c.k === "vassal" || c.k === "nuke" || c.k === "reservation" || c.k === "loseColonies") return "neg";
     if (c.k === "decay") return c.v < 0 ? "pos" : "neg";
-    if (c.k === "free") return "pos";
+    if (c.k === "free" || c.k === "kinBack" || c.k === "reuniteP") return "pos";
+    if (c.k === "kinNew" || c.k === "kinJoin" || c.k === "kinSplitP") return "neu";
     if (c.k === "gamble") return "neu";
     if (c.k === "result" && c.r === "gambleWin") return "pos";
     if (c.k === "result") return ["decisive", "win", "peace"].includes(c.r) ? "pos" : c.r === "tribute" || c.r === "stalemate" ? "neu" : "neg";
@@ -204,6 +211,9 @@
     if (fx.decay) out.push({ k: "decay", v: fx.decay });
     if (fx.decaySet != null && Math.round(fx.decaySet - (s.decay || 0))) out.push({ k: "decay", v: Math.round(fx.decaySet - (s.decay || 0)) });
     if (fx.free) out.push({ k: "free" });
+    if (fx.loyalty) out.push({ k: "loyalty", v: fx.loyalty });
+    if (fx.kinSplit) out.push({ k: "kinSplitP" });
+    if (fx.reunite) out.push({ k: "reuniteP" });
     if (fx.gamble) out.push({ k: "gamble", p: fx.gamble.p });
     if (fx.religion) out.push({ k: "religion" });
     if (fx.era != null && fx.era > s.era) out.push({ k: "era", n: fx.era });
@@ -475,6 +485,7 @@
       if (n.k === "darkAge") return `${pic("J05", "wide", t("darkAge"))}<p class="warn">${tx(L("A Dark Age falls. Technologies of this age are shelved, not lost: they survive in ruins, texts and the memory of a few.", "黑暗时代降临。这个时代的科技被雪藏而非失传：它们留存在废墟、典籍和少数人的记忆里。"))}</p>`;
       if (n.k === "ecoCollapse") return `<p class="warn">${tx(L("Ecological collapse: the land can no longer feed the people.", "生态崩溃：土地再也养活不了人民。"))}</p>`;
       if (n.k === "resTrade") return `<p>${tx(L("Traders from far away bring {res}.", "远方的商人带来了{res}。"), { res: tx(H.RES[n.id]) })}</p>`;
+      if (n.k === "kinDrift") return `<p>${tx(L("Your former kin have drifted apart. They now call themselves {r}, a people of their own.", "你们昔日的同族渐行渐远。他们如今自称{r}，成了一个独立的民族。"), { r: esc(H.rivalName(S.rivals[n.r])) })}</p>`;
       if (n.k === "breakaway") return `<p class="warn">${tx(L("An overstretched province breaks away and goes its own way.", "一个难以控制的行省脱离了统治，自立门户。"))}</p>`;
       if (n.k === "independence") return `<p class="good">${tx(L("Your people throw off foreign rule.", "你的族群摆脱了外族统治。"))}</p>`;
       return "";
@@ -524,7 +535,7 @@
     const img = { victory: "J01", extinction: "J02", absorbed: "J03", nuclear: "J04" }[type];
     const leg = H.legacyTitle(S);
     const fc = H.furthestChoices(S);
-    const timeline = S.log.filter(x => ["era", "religion", "battle", "dark", "system", "vassal", "independence", "rivalBomb", "over", "breakaway", "reservation"].includes(x.k) || (x.k === "ev" && H.EVENT_BY_ID[x.id] && ["disaster", "disease", "war"].includes(H.EVENT_BY_ID[x.id].cat)));
+    const timeline = S.log.filter(x => ["era", "religion", "battle", "dark", "system", "vassal", "independence", "rivalBomb", "over", "breakaway", "reservation", "kinSplit", "kinDrift", "kinBack"].includes(x.k) || (x.k === "ev" && H.EVENT_BY_ID[x.id] && ["disaster", "disease", "war"].includes(H.EVENT_BY_ID[x.id].cat)));
     if (!S.endTracked) { track("game_end", { result: type, era: S.era, turn: S.turn }); S.endTracked = true; }
     H.writeSave("auto", S);
     stage(`
@@ -567,6 +578,9 @@
       case "vassal": return t("vassal");
       case "independence": return tx(L("Independence regained", "重获独立"));
       case "breakaway": return tx(L("A province breaks away", "一个行省脱离统治"));
+      case "kinSplit": return tx(L("A kin people goes its own way: {r}", "一支同族自立门户：{r}"), { r: H.rivalName(S.rivals[x.r]) });
+      case "kinDrift": return tx(L("Former kin become a separate people: {r}", "昔日同族成为独立民族：{r}"), { r: H.rivalName(S.rivals[x.r]) });
+      case "kinBack": return tx(L("Kin reunited", "同族重新合一"));
       case "reservation": return tx(L("Confined to a reserved land", "被限制在保留地内"));
       case "realm": return `${tx(L("Realm", "疆域"))} ${sgn(x.v)} → ${realmName(x.n)}`;
       case "rivalBomb": return tx(L("{r} builds the bomb", "{r}造出了原子弹"), { r: H.rivalName(S.rivals[x.r]) });
@@ -691,7 +705,7 @@
         <h4>${t("pPop")}</h4><p>${fmtNum(S.pop)} · ${t("carrying")} ${fmtNum(c.K)} · ${t("lifeExp")} ${Math.round(c.le)} · ${t("fertility")} ${c.fert.toFixed(1)}${S.ageing ? " · " + tx(L("Ageing Society", "老龄化社会")) + " " + ROMAN[S.ageing] : ""}</p>
         <h4>${t("pEco")}</h4><p>${Math.round(S.eco)} · ${esc(tx(ecl.n))}</p>
         <h4>${t("system")}</h4><p><b>${esc(tx(sysd.n))}</b> <small>${esc(tx(sysd.s))}</small>${S.darkAge ? ` · <span class="warn">${t("darkAge")}</span>` : ""}${S.flags.vassal ? ` · <span class="warn">${t("vassal")}</span>` : ""}</p>
-        <h4>${tx(L("Realm", "疆域"))}</h4><p><b>${esc(realmName(S.realm || 1))}</b> · ${tx((S.realm || 1) === 1 ? L("1 land", "1 块土地") : L("{n} lands", "{n} 块土地"), { n: S.realm || 1 })}${S.colonies ? tx(L(", {c} of them colonies", "，其中 {c} 块为殖民地"), { c: S.colonies }) : ""} · ${tx(L("can govern {c} at home", "本土可治理 {c} 块"), { c: H.realmCap(S) })}${H.overreach(S) > 0.2 ? ` · <span class="warn">${tx(L("overstretched", "过度扩张"))}</span>` : ""}${S.flags.reservation ? ` · <span class="warn">${tx(L("confined to a reserved land", "被限制在保留地内"))}</span>` : ""}</p>
+        <h4>${tx(L("Realm", "疆域"))}</h4><p><b>${esc(realmName(S.realm || 1))}</b> · ${tx((S.realm || 1) === 1 ? L("1 land", "1 块土地") : L("{n} lands", "{n} 块土地"), { n: S.realm || 1 })}${S.colonies ? tx(L(", {c} of them colonies", "，其中 {c} 块为殖民地"), { c: S.colonies }) : ""} · ${tx(L("can govern {c} at home", "本土可治理 {c} 块"), { c: H.realmCap(S) })}${H.overreach(S) > 0.2 ? ` · <span class="warn">${tx(L("overstretched", "过度扩张"))}</span>` : ""}${S.flags.reservation ? ` · <span class="warn">${tx(L("confined to a reserved land", "被限制在保留地内"))}</span>` : ""}${S.system === "feudal" ? ` · ${tx(L("lords' loyalty {n}", "诸侯忠诚 {n}"), { n: Math.round(S.loyalty == null ? 70 : S.loyalty) })}` : ""}</p>
         <h4>${tx(L("Cultural identity", "文化认同"))}</h4><p>${Math.round(S.identity == null ? 100 : S.identity)} · ${esc(levelOf(IDENTITY_LEVELS, S.identity == null ? 100 : S.identity, true))}</p>
         <h4>${tx(L("Court and land (decay)", "朝政与土地（腐朽度）"))}</h4><p>${H.DYNASTIC.includes(S.system) ? `${Math.round(S.decay || 0)} · ${esc(levelOf(DECAY_LEVELS, S.decay || 0))}` : esc(tx(L("No ruling dynasty", "没有世袭王朝")))}${S.flags.unequal ? ` · <span class="warn">${tx(L("unequal treaties", "不平等条约"))}</span>` : ""}</p>
         <h4>${t("pStab")} / ${t("pProsp")}</h4><p>${Math.round(S.stab)} / ×${S.prosp.toFixed(2)}</p>
@@ -705,7 +719,7 @@
     if (tab === "rivals") {
       const met = S.rivals.filter(r => r.met);
       if (!met.length) return `<p class="muted">${t("noRivals")}</p>`;
-      return `<ul class="list">${met.map(r => { const rel = H.RELATIONS[r.rel]; return `<li class="rival">${icon(rel.icon, "mini")}<span><b>${esc(H.rivalName(r))}</b><small>${t("relationship")}: ${esc(tx(rel.n))} · ${t("rivalEra")}: ${esc(tx(H.ERAS[r.era].n))} · ${t("religion")}: ${esc(tx(H.REL_TYPES[r.relType].n))}${r.nuke ? " · ☢ " + t("hasBomb") : ""}</small></span></li>`; }).join("")}</ul>`;
+      return `<ul class="list">${met.map(r => { const rel = H.RELATIONS[r.rel]; return `<li class="rival">${icon(rel.icon, "mini")}<span><b>${esc(H.rivalName(r))}</b><small>${t("relationship")}: ${esc(tx(rel.n))} · ${t("rivalEra")}: ${esc(tx(H.ERAS[r.era].n))} · ${t("religion")}: ${esc(tx(H.REL_TYPES[r.relType].n))}${r.nuke ? " · ☢ " + t("hasBomb") : ""}${r.kin ? " · " + (r.kinship >= 30 ? tx(L("kin of shared origin · kinship {k} · drifting apart", "同源同族 · 亲缘 {k} · 渐行渐远"), { k: Math.round(r.kinship) }) : tx(L("once your kin, now a separate people", "昔日同族，如今已是独立民族"))) : ""}</small></span></li>`; }).join("")}</ul>`;
     }
     if (tab === "log") {
       const items = S.log.slice().reverse().filter(x => x.k !== "tech" || true).slice(0, 120);

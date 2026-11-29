@@ -33,7 +33,8 @@
   const REL_TPL = [L("The Faith of the {x}", "{x}之信"), L("The {x} Rite", "{x}之礼"), L("The Way of the {x}", "{x}之道")];
   const REL_X = [L("Burning Sky", "燃烧天空"), L("Hundred Rivers", "百川"), L("Still Lake", "静湖"), L("Morning Star", "晨星"), L("First Flame", "初火"),
     L("Silent Mountain", "静默之山"), L("Open Hand", "张开之手"), L("Deep Spring", "深泉"), L("Twin Moons", "双月"), L("Green Root", "青根"), L("White Ash", "白烬"), L("Long Road", "长路")];
-  H.rivalName = r => H.tx(SYL_A[r.a]) + (H.lang === "en" ? H.tx(SYL_B[r.b]) : H.tx(SYL_B[r.b]));
+  const KIN_NAMES = [L("The Northern Kin", "北方同族"), L("The River Kin", "河畔同族"), L("The Hill Kin", "山地同族"), L("The Western Kin", "西方同族"), L("The Coast Kin", "海滨同族"), L("The Eastern Kin", "东方同族")];
+  H.rivalName = r => r.kin && r.kinship >= 30 ? H.tx(KIN_NAMES[r.dir]) : H.tx(SYL_A[r.a]) + H.tx(SYL_B[r.b]);
   H.religionName = rel => rel ? H.tx(REL_TPL[rel.tpl], { x: H.tx(REL_X[rel.x]) }) : "";
 
   // ------------------------------------------------------------ Starting place
@@ -175,7 +176,8 @@
     if (s.darkAge && s.stab <= 0) rp = 0;
     const wpn = s.techs.filter(id => H.TECHS[id].br === "Wpn" && !s.dormant.includes(id)).length;
     const mil = Math.sqrt(Math.max(1, s.pop)) * (1 + 0.12 * wpn + 0.15 * s.era) * (0.7 + 0.3 * s.prosp) * (0.5 + s.stab / 100) * Math.max(0.3, 1 + modSum(s, "mil"))
-      * (1 + 0.04 * ((s.realm || 1) - 1)) * (1 - Math.max(0, (s.decay || 0) - 50) / 200);
+      * (1 + 0.04 * ((s.realm || 1) - 1)) * (1 - Math.max(0, (s.decay || 0) - 50) / 200)
+      * (s.system === "feudal" ? 0.6 + 0.4 * (s.loyalty == null ? 70 : s.loyalty) / 100 : 1);
     return { K, food, health, T, E: Math.round(E * s.prosp), Ebase: E, G: Math.round(Ipts * (0.5 + s.stab / 200)), Gbase: Ipts, le, fert, rp, mil, el };
   };
 
@@ -254,6 +256,9 @@
     if (fx.decay != null) { const v = Math.round(rv(s, fx.decay)); s.decay = clamp((s.decay || 0) + v, 0, 100); if (v) chips.push({ k: "decay", v }); }
     if (fx.decaySet != null) { const v = fx.decaySet - (s.decay || 0); s.decay = fx.decaySet; if (Math.round(v)) chips.push({ k: "decay", v: Math.round(v) }); }
     if (fx.free && s.flags.vassal) liberate(s, chips);
+    if (fx.kinSplit) splitKin(s, fx.kinSplit, chips);
+    if (fx.reunite && ctx.rival != null) reunite(s, ctx.rival, chips);
+    if (fx.loyalty != null) { const v = Math.round(rv(s, fx.loyalty)); s.loyalty = clamp((s.loyalty == null ? 70 : s.loyalty) + v, 0, 100); if (v) chips.push({ k: "loyalty", v }); }
     if (fx.focus) for (const br in fx.focus) { s.branch[br] = clamp((s.branch[br] || 1) * fx.focus[br], 0.3, 5); chips.push({ k: "focus", br, v: fx.focus[br] }); }
     if (fx.timed) fx.timed.forEach(t => { s.timed.push({ k: t.k, v: t.v, n: t.n }); chips.push({ k: "timed", m: t.k, v: t.v, n: t.n }); });
     if (fx.econ) [].concat(fx.econ).forEach(id => { if (!s.econ.includes(id)) { s.econ.push(id); chips.push({ k: "econ", id }); log(s, { k: "econ", id }); } });
@@ -341,9 +346,46 @@
     for (const k in inst) if (s.inst[k]) c += inst[k];
     ["roads", "railway", "telegraph"].forEach(id => { if (s.techs.includes(id)) c += 1; });
     if (s.tags.integration) c += 1;
+    if (s.system === "feudal") c += 2;
     return c;
   };
   H.overreach = s => Math.max(0, (s.realm || 1) - (s.colonies || 0) - H.realmCap(s)) + 0.25 * (s.colonies || 0);
+  // ------------------------------------------------------------ Fragmentation: parts of your people become kin neighbours (max 2 at a time)
+  function splitKin(s, o, chips) {
+    const share = o.share || 0;
+    if (share) s.pop = Math.max(10, Math.round(s.pop * (1 - share)));
+    if (o.land && s.realm - (s.colonies || 0) > 1) changeRealm(s, -1, chips, 0);
+    const active = s.rivals.filter(r => r.kin && !r.gone);
+    if (active.length >= 2) {
+      // the breakaway joins the closer of the existing kin peoples
+      const k = active.sort((a, b) => b.kinship - a.kinship)[0];
+      k.kinship = clamp(k.kinship + 10, 0, 100);
+      if (chips) chips.push({ k: "kinJoin", r: s.rivals.indexOf(k) });
+      log(s, { k: "kinSplit", r: s.rivals.indexOf(k) });
+      return;
+    }
+    const usedA = s.rivals.map(r => r.a), usedD = s.rivals.filter(r => r.kin).map(r => r.dir);
+    let a = 0; for (let i = 0; i < 30; i++) { a = randInt(s, 0, SYL_A.length - 1); if (!usedA.includes(a)) break; }
+    const dirs = [0, 1, 2, 3, 4, 5].filter(d => !usedD.includes(d));
+    const r = { a, b: randInt(s, 0, SYL_B.length - 1), style: "kingdom", rel: o.rel != null ? o.rel : 3, off: 0,
+      relType: s.religion ? s.religion.type : pick(s, Object.keys(H.REL_TYPES)), era: s.era, met: true, nuke: false, nukeAt: 0,
+      kin: true, kinship: 100, dir: dirs.length ? pick(s, dirs) : 0, since: s.turn, share: Math.max(0.1, o.kinShare || share) };
+    s.rivals.push(r);
+    const i = s.rivals.length - 1;
+    if (chips) chips.push({ k: "kinNew", r: i });
+    log(s, { k: "kinSplit", r: i });
+  }
+  function reunite(s, i, chips) {
+    const r = s.rivals[i];
+    if (!r || !r.kin || r.gone) return;
+    r.gone = true; r.met = false;
+    const before = s.pop;
+    s.pop = Math.round(s.pop * (1 + Math.min(0.5, r.share || 0.2)));
+    changeRealm(s, 1, chips, 0);
+    s.identity = clamp(s.identity + 5, 0, 100);
+    if (chips) { chips.push({ k: "pop", v: s.pop / before - 1, a: before, b: s.pop }); chips.push({ k: "kinBack", r: i }); }
+    log(s, { k: "kinBack", r: i });
+  }
   function liberate(s, chips) {
     s.flags.vassal = false; s.vassalTurns = 0; s.vassalSince = 0; s.flags.resist = false;
     s.stab = clamp(s.stab + 10, 0, 100);
@@ -354,6 +396,7 @@
   function setSystem(s, id, chips) {
     if (s.system === id || !H.SYSTEMS[id]) return;
     if (s.era >= 2) s.decay = clamp((s.decay || 0) - 15, 0, 100);
+    if (id === "feudal") s.loyalty = 70;
     s.system = id;
     if (chips) chips.push({ k: "system", id });
     log(s, { k: "system", id });
@@ -405,7 +448,7 @@
     log(s, { k: "restore" });
   }
   function meetRival(s, chips) {
-    const r = s.rivals.find(x => !x.met);
+    const r = s.rivals.find(x => !x.met && !x.gone);
     if (!r) return;
     r.met = true; r.era = clamp(s.era + r.off, 0, 9);
     s.flags.strangersArrived = true;
@@ -649,8 +692,8 @@
     const ev = H.eventOf(st);
     if (!ev) { st.skip = true; return; }
     if (ev.c && !st.forced && st.id !== "idea" && !ev.c(s) && !st.queued) { /* still valid when drawn; conditions may shift slightly */ }
-    if (st.rival == null && (ev.id || "").match(/^(trade_partner|alliance_offer|border_tension|rival_contact)$/)) {
-      const cand = s.rivals.map((r, i) => ({ r, i })).filter(x => ev.id === "rival_contact" ? !x.r.met :
+    if (st.rival == null && ((ev.id || "").match(/^(trade_partner|alliance_offer|border_tension|rival_contact)$/) || ev.kinEv)) {
+      const cand = s.rivals.map((r, i) => ({ r, i })).filter(x => ev.id === "rival_contact" ? !x.r.met && !x.r.gone : ev.kinEv ? x.r.met && x.r.kin && x.r.kinship >= 50 :
         ev.id === "border_tension" ? x.r.met && x.r.rel <= 1 : ev.id === "alliance_offer" ? x.r.met && x.r.rel === 2 : x.r.met && x.r.rel >= 2);
       if (cand.length) st.rival = pick(s, cand).i;
     }
@@ -873,8 +916,7 @@
     // realm: provinces break away from an overstretched, unstable state
     if (over >= 1 && s.stab < 30 && rnd(s) < 0.12 * over && s.realm - s.colonies > 1) {
       const share = 1 / Math.max(2, s.realm);
-      s.pop = Math.max(10, Math.round(s.pop * (1 - share * 0.6)));
-      changeRealm(s, -1, null, 0);
+      splitKin(s, { share: share * 0.6, land: true, rel: 1 }, null);
       s.decay = clamp(s.decay + 5, 0, 100);
       rep.notes.push({ k: "breakaway" }); log(s, { k: "breakaway" });
     }
@@ -894,6 +936,19 @@
       else if (s.decay >= 65 && !f.dc2) { f.dc2 = true; s.forced.push({ id: "corrupt_court" }); }
       else if (s.decay >= 45 && !f.dc1) { f.dc1 = true; s.forced.push({ id: "land_grab" }); }
     }
+    // feudal lords: loyalty to the crown wears away, faster when the court is corrupt and the realm too big
+    if (s.system === "feudal" && !s.over) {
+      if (s.loyalty == null) s.loyalty = 70;
+      s.loyalty = clamp(s.loyalty - 2.5 - 0.03 * s.decay - over + (s.inst.standing_army ? 0.5 : 0) + range(s, -1, 1), 0, 100);
+      if (s.loyalty <= 15 && !s.flags.duchyAsked) { s.flags.duchyAsked = true; s.forced.push({ id: "duchy_secedes" }); }
+      if (s.loyalty > 30) s.flags.duchyAsked = false;
+    }
+    // kin neighbours drift apart; below 30 kinship they are a separate people with their own name
+    s.rivals.forEach((r, i) => {
+      if (!r.kin || r.gone || r.kinship < 30) return;
+      r.kinship = clamp(r.kinship - (r.rel >= 3 ? 2 : r.rel <= 0 ? 4 : 3), 0, 100);
+      if (r.kinship < 30) { if (r.rel === 3) r.rel = 2; rep.notes.push({ k: "kinDrift", r: i }); log(s, { k: "kinDrift", r: i }); }
+    });
     // identity: erodes under foreign rule, slowly recovers in freedom
     if (s.flags.vassal) s.identity = clamp(s.identity - 3, 0, 100);
     else s.identity = clamp(s.identity + (s.flags.reservation ? 0.5 : 1.5), 0, 100);

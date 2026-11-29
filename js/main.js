@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const H = window.H;
-  H.VERSION = "0.3.2";
+  H.VERSION = "0.4.0";
   H.loadSettings();
   H.ui.applySettings();
   H.ui.renderTitle();

@@ -378,7 +378,7 @@
   // ============================================================ Contact & rivals
   add({ id: "strangers", era: [0, 1], w: 4, c: s => !s.flags.strangersArrived && s.turn >= 2, kind: "neutral", cat: "luck", img: "I17", t: L("Smoke across the river", "河对岸的炊烟"),
     x: L("Smoke rises from fires that are not ours. Another people has come.", "那些炊烟不是我们的火堆升起的。另一群人来了。"), fx: { flag: "strangersArrived", contact: true } });
-  add({ id: "rival_contact", era: [1, 9], w: 2.5, c: s => s.rivals.some(r => !r.met), kind: "neutral", cat: "luck", img: "I13", t: L("A new people", "新的族群"),
+  add({ id: "rival_contact", era: [1, 9], w: 2.5, c: s => s.rivals.some(r => !r.met && !r.gone), kind: "neutral", cat: "luck", img: "I13", t: L("A new people", "新的族群"),
     x: L("Travellers bring word of {rival}, a people beyond the hills.", "旅人带来了{rival}的消息，那是住在山那边的一个族群。"), fx: { contact: true } });
   add({ id: "alliance_offer", era: [2, 9], w: 2, c: s => s.rivals.some(r => r.met && r.rel === 2), kind: "neutral", cat: "social", img: "I13", t: L("An offer of alliance", "结盟的提议"),
     x: L("Envoys from {rival} propose a treaty of friendship, sealed by marriage.", "{rival}的使节提议缔结友好条约，以联姻为盟。"),
@@ -579,6 +579,44 @@
   add({ id: "treaties_revised", era: [5, 8], w: 0, qc: s => s.flags.unequal, kind: "good", cat: "econ", img: "I14", t: L("Equal at last", "终于平起平坐"),
     x: L("Your new navy and factories have made the foreigners think again. One by one, the unequal treaties are torn up.", "你们新建的海军和工厂让外国人不得不重新掂量。不平等条约被一个接一个地废除了。"),
     fx: { flag: { unequal: false }, stab: 8, prosp: 0.05, identity: 5 } });
+
+  // --- Fragmentation: feudal lords and kin peoples (see splitKin in engine.js)
+  const kinRoom = s => s.rivals.filter(r => r.kin && !r.gone).length < 2;
+  add({ id: "clans_part", era: [0, 2], w: 2, c: s => s.turn >= 4 && s.pop > 80 && kinRoom(s) && !s.flags.vassal, kind: "neutral", cat: "social", img: "E05", t: L("The clans quarrel", "氏族起了争执"),
+    x: L("Two clans can no longer share the same hunting grounds and springs. One of them talks of moving over the hills to start again.", "两个氏族再也无法共用同一片猎场和泉水。其中一个说要翻过山去，重新开始。"),
+    opts: [
+      { t: L("Let them go in peace", "让他们和平离开"), fx: { kinSplit: { share: 0.2, rel: 3 }, stab: 5 } },
+      { t: L("Settle it in a council of all clans", "召集各氏族议事解决"), fx: { stab: -3, inst: "customary_law" } },
+      { t: L("Drive them out", "把他们赶走"), fx: { kinSplit: { share: 0.2, rel: 1 }, stab: 3, mil: 0.03 } }
+    ] });
+  add({ id: "provinces_drift", era: [3, 8], w: 2, c: s => s.realm - s.colonies >= 4 && (s.decay >= 50 || H.overreach(s) >= 1) && kinRoom(s), kind: "bad", cat: "social", img: "I05", t: L("Governors who rule like kings", "像国王一样统治的总督"),
+    x: L("The governors of the far provinces collect their own taxes, command their own armies and name their own sons as heirs.", "边远行省的总督自行征税、自掌兵权，还立自己的儿子为继承人。"),
+    opts: [
+      { t: L("Recall and rotate the governors", "召回并轮换总督"), fx: { decay: -5, stab: -5, prosp: -0.03 } },
+      { t: L("Give the provinces more say", "给各行省更多发言权"), fx: { stab: 5, prosp: -0.05, inst: "citizenship" } },
+      { t: L("Let the far provinces go", "放弃边远行省"), fx: { kinSplit: { share: 0.15, land: true, rel: 2 }, stab: 5 } }
+    ] });
+  add({ id: "lords_defy", era: [3, 6], w: 3, c: s => s.system === "feudal" && (s.loyalty == null ? 70 : s.loyalty) < 60, kind: "bad", cat: "social", img: "I05", t: L("The lords defy the crown", "诸侯违抗王命"),
+    x: L("The dukes and earls who hold your lands now keep the taxes, raise their own castles and come to court only when it suits them.", "替你掌管土地的公爵和伯爵们如今截留税收、自建城堡，只在对自己有利时才来朝见。"),
+    opts: [
+      { t: L("Bind them with royal marriages", "以王室联姻笼络他们"), fx: { loyalty: 15, prosp: -0.03 } },
+      { t: L("Raise a royal army against them", "组建王室军队讨伐他们"), fx: { battle: { foe: "lords", str: 0.8, win: { loyalty: 25, stab: 5, decay: -5 }, lose: { loyalty: -10, stab: -8, kinSplit: { share: 0.15, land: true, rel: 1 } } } } },
+      { t: L("Let them keep their taxes", "任由他们截留税收"), fx: { loyalty: 10, prosp: -0.08, decay: 5 } }
+    ] });
+  add({ id: "duchy_secedes", era: [3, 9], w: 0, qc: s => s.system === "feudal", kind: "bad", cat: "social", img: "I06", t: L("A duchy breaks away", "公国自立"),
+    x: L("The greatest of your dukes has crowned himself king of his own lands. Other lords are waiting to see what you do.", "你最强大的公爵为自己的领地加冕称王。其他诸侯都在观望你会怎么做。"),
+    opts: [
+      { t: L("Let them go", "随他们去"), fx: { loyalty: 20, kinSplit: { share: 0.15, land: true, rel: 2 } } },
+      { t: L("Bring the duke to heel", "迫使公爵就范"), fx: { battle: { foe: "duchy", str: 0.9, win: { loyalty: 20, stab: 5 }, lose: { loyalty: 10, stab: -10, kinSplit: { share: 0.15, land: true, rel: 0 } } } } }
+    ] });
+  add({ id: "kin_reunion", kinEv: true, era: [1, 9], w: 2.5, c: s => !s.flags.vassal && s.rivals.some(r => r.met && r.kin && !r.gone && r.kinship >= 50), kind: "neutral", cat: "social", img: "I14", t: L("One people again?", "重新成为一个民族？"),
+    x: L("{rival} share your ancestors, your gods and most of your words. Some of their elders speak of becoming one people again.", "{rival}与你们有共同的祖先、共同的神灵，语言也大多相通。他们的一些长老说起要重新合为一族。"),
+    opts: [
+      { t: L("Unite the ruling families by marriage", "让统治家族联姻合一"), c: s => s.era >= 2, lock: L("Needs the Bronze Age", "需要青铜时代"), fx: { gamble: { p: 0.5, win: { reunite: true, stab: 3 }, lose: { relRival: -1 } } } },
+      { t: L("Propose a union of equals", "提议平等联合"), fx: { gamble: { p: 0.4, win: { reunite: true, stab: -3 }, lose: { relRival: -1 } } } },
+      { t: L("Bring them back by force", "以武力迫使他们回归"), fx: { rel: -1, battle: { foe: "kin", str: 0.7, win: { reunite: true, stab: -5 }, lose: { relRival: -1, stab: -5 } } } },
+      { t: L("Let them go their own way", "让他们走自己的路"), fx: { relRival: 1, stab: 2 } }
+    ] });
 
   // --- The dynastic cycle (forced by the engine when decay crosses 45, 65 and 85)
   add({ id: "land_grab", era: [2, 9], w: 0, kind: "bad", cat: "social", img: "I06", t: L("Land in a few hands", "土地集中到少数人手里"),
