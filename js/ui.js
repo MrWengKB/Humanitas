@@ -337,7 +337,7 @@
         <dl class="place">
           <div><dt>${t("environment")}</dt><dd>${esc(tx(e.n))}</dd></div>
           <div><dt>${t("geology")}</dt><dd>${esc(tx(g.n))}</dd></div>
-          <div><dt>${t("climate")}</dt><dd>${esc(tx(c.n))}</dd></div>
+          <div><dt>${t("climate")}</dt><dd class="with-badge">${c.icon ? `<img class="icon badge" src="${imgSrc(c.icon)}" alt="" onerror="this.remove()">` : ""}${esc(tx(c.n))}</dd></div>
         </dl>
         <p class="story">${esc(tx(H.ERAS[0].intro))}</p>
         <div class="row end">${button(t("startJourney"), 'data-a="begin"', "big")}</div>
