@@ -28,13 +28,7 @@ For every image in this conversation use one house style: painterly digital illu
 
 ### 批次 20：界面背景（2 张）
 
-参照图：对应时代的横幅；J07 做好后作为 J08、J09 的参照
-
-
-
-
-
-
+参照图：J07（img/events/J07.webp）
 
 #### J08 账簿纸（启蒙至工业时代） · P3 · 游戏暂未使用
 
