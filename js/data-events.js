@@ -261,7 +261,11 @@
     fx: s => ({ system: s.era >= 6 ? "junta" : "tyranny", stab: -10 }) });
   add({ id: "revolution_ev", era: [4, 8], w: 2, c: s => s.stab < 30 && (has(s, "printing") || s.era >= 5), kind: "bad", cat: "social", img: "I07", t: L("Revolution", "革命"),
     x: L("Barricades rise in the streets. The palace gates are thrown open.", "街道上筑起了街垒。宫殿大门被推开了。"),
-    fx: s => ({ system: s.era >= 6 ? "liberal_democracy" : (s.era >= 5 ? "parliamentary" : "republic"), timed: [{ k: "stabT", v: -10, n: 2 }, { k: "stabT", v: 4, n: 5 }], tag: "revolutionary", inst: "parliament", counter: "revolutions" }) });
+    opts: [
+      { t: L("Build a new government: a republic", "建立新政府：共和国"), fx: s => ({ system: newRepublic(s), timed: [{ k: "stabT", v: -10, n: 2 }, { k: "stabT", v: 4, n: 5 }], tag: "revolutionary", inst: "parliament", counter: "revolutions" }) },
+      { t: L("Crown a new dynasty", "拥立新的王朝"), c: s => H.DYNASTIC.includes(s.system), lock: L("There is no throne to fill", "没有王位可以继承"), fx: { decaySet: 10, stab: -10, timed: [{ k: "stabT", v: 3, n: 4 }], counter: "revolutions" } },
+      { t: L("Let the generals take over", "让将军们接管"), fx: s => ({ system: s.era >= 6 ? "junta" : "tyranny", stab: -5, mil: 0.05, counter: "revolutions" }) }
+    ] });
   add({ id: "strike", era: [6, 8], w: 2, c: s => tag(s, "laissez") || s.ideas.includes("utopian_socialism"), kind: "bad", cat: "social", img: "I10", t: L("General strike", "总罢工"),
     x: L("Workers lock arms in front of the factory gates. The chimneys go cold.", "工人们手挽手站在工厂大门前。烟囱冷了下来。"),
     opts: [
@@ -483,6 +487,7 @@
 
   // ============================================================ Forces of history: absorption, land loss, forced opening, the dynastic cycle
   const ahead = s => s.rivals.some(r => r.met && r.era > s.era);
+  function newRepublic(s) { return s.era >= 6 ? "liberal_democracy" : s.era >= 5 ? "parliamentary" : "republic"; }
   const vassal = s => !!s.flags.vassal;
 
   // --- Absorption: life under foreign rule (queued when you become a vassal; see engine.js)
@@ -594,6 +599,7 @@
     x: L("Floods, hunger and rebellion all come at once, and people say the rulers have lost the right to rule. Armies of the desperate march on the capital.", "洪水、饥荒和叛乱接踵而至，人们说统治者已经失去了统治的资格。走投无路的人们组成大军，向都城进发。"),
     opts: [
       { t: L("A rebel leader founds a new dynasty", "起义领袖开创新的王朝"), fx: { decaySet: 15, stab: -15, pop: -0.05, prosp: -0.05 } },
+      { t: L("The rebels build a new government: a republic", "起义者建立新政府：共和国"), fx: s => ({ system: newRepublic(s), decaySet: 0, stab: -20, pop: -0.05, prosp: -0.05, tag: "revolutionary", inst: s.era >= 4 ? "parliament" : "citizenship", counter: "revolutions" }) },
       { t: L("Crush the rebels and hold the throne", "镇压叛军，守住王位"), fx: { battle: { foe: "rebels", str: 1.0, win: { decay: -25, stab: -5 }, lose: { decaySet: 15, stab: -25, pop: -0.1 } } } },
       { t: L("Invite outside strongmen to restore order", "请外部强人来恢复秩序"), c: s => s.rivals.some(r => r.met), lock: L("No foreign power to call on", "没有可求助的外国势力"), fx: { decaySet: 20, stab: 10, flag: "vassal", system: null } }
     ] });
