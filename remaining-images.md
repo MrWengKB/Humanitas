@@ -1,14 +1,14 @@
 # Humanitas 剩余图像清单与提示词
 
-2026-11-29 更新 · 以 GitHub 仓库 main 分支中已有的图片为准
+2026-11-30 更新 · 以 GitHub 仓库 main 分支中已有的图片为准
 
 ## 进度
 
-原清单 133 张中已完成 125 张，还剩 8 张（另有新增 1 张）；另外新增太空探索事件图 13 张（K01–K13），合计 **22 张**待生成。
+原清单 133 张中已完成 131 张，还剩 J08、J09 两张界面背景；另外新增太空探索事件图 13 张（K01–K13），合计 **15 张**待生成。
 
 游戏里缺图的地方会显示占位画，所以任何顺序生成都不影响游戏运行。生成后按编号命名，放进对应文件夹（如 `img/events/H02.webp`），或者直接把 PNG 发给我，我来转换和放置。
 
-标注“游戏暂未使用”的图（J07–J09）仍在原计划中，但当前版本没有用到：J07–J09 可以以后接入界面背景。
+标注“游戏暂未使用”的图（J08、J09）仍在原计划中，但当前版本没有用到，可以以后接入界面背景。J07 已生成，同样暂未接入。
 
 ## 画风说明（每个新对话开头发一次）
 
@@ -26,7 +26,7 @@ For every image in this conversation use one house style: painterly digital illu
 
 批次编号沿用原清单。
 
-### 批次 20：少见的事件与界面背景（9 张）
+### 批次 20：界面背景（2 张）
 
 参照图：对应时代的横幅；J07 做好后作为 J08、J09 的参照
 
@@ -35,54 +35,6 @@ For every image in this conversation use one house style: painterly digital illu
 
 
 
-
-#### I16 大萧条 · P3
-
-文件：`img/events/I16.webp`
-
-```
-A long line of people in worn coats queuing for bread outside a soup kitchen on a grey winter street, closed shops with boarded windows, a factory with no smoke behind. No readable signs. Palette of cold grey and faded brown. Painterly digital illustration with textured brushwork, cinematic soft light, tiny figures with no recognizable faces, no text or letters. Landscape 3:2.
-```
-
-#### I17 移民带来新技艺 · P3
-
-文件：`img/events/I17.webp`
-
-```
-A group of travellers with carts and bundles arriving at a river town gate, carrying unfamiliar tools, looms and seed bags, locals curiously examining a new kind of plough they have brought. Warm natural palette. Painterly digital illustration with textured brushwork, cinematic soft light, tiny figures with no recognizable faces, no text or letters. Landscape 3:2.
-```
-
-#### I18 彗星（吉兆还是凶兆） · P3
-
-文件：`img/events/I18.webp`
-
-```
-A brilliant comet with a long glowing tail hanging over a dark valley at night, a crowd of villagers gathered on a hilltop pointing up at it, a priest of an invented faith raising a staff. No real religious symbols. Palette of deep night blue and silver. Painterly digital illustration with textured brushwork, cinematic light, tiny figures with no recognizable faces, no text or letters. Landscape 3:2.
-```
-
-#### I19 发现富矿脉 · P3
-
-文件：`img/events/I19.webp`
-
-```
-Miners with lamps in a rough mountain tunnel discovering a thick gleaming vein of green copper ore and dark metal ore running through the rock, their lamplight reflecting off it. Palette of earthy brown, copper green and lamp gold. Painterly digital illustration with textured brushwork, cinematic light, figures with no recognizable faces, no text or letters. Landscape 3:2.
-```
-
-#### I20 鲸鱼搁浅 · P3
-
-文件：`img/events/I20.webp`
-
-```
-A huge whale lying on a beach at a river mouth at dawn, a small band of early humans gathering around it in awe, gulls circling, waves washing over its tail. Palette of ochre, charcoal and soft sea blue. Painterly digital illustration with textured brushwork, cinematic soft light, tiny figures with no recognizable faces, no text or letters. Landscape 3:2.
-```
-
-#### J07 古代纸张（旧石器至中世纪） · P3 · 游戏暂未使用
-
-文件：`img/events/J07.webp`
-
-```
-A seamless background texture of old handmade parchment with soft fibres, faint ochre stains and gently darkened edges, very low contrast so text stays readable on top of it. No text, no letters, no images. Portrait 2:3.
-```
 
 #### J08 账簿纸（启蒙至工业时代） · P3 · 游戏暂未使用
 
@@ -98,18 +50,6 @@ A seamless background texture of cream ledger paper from the industrial age, ver
 
 ```
 A calm abstract background of frosted dark glass with very faint thin cyan grid lines and soft blurred points of light, very low contrast so text stays readable on top of it. No text, no letters, no numbers, no logos. Portrait 2:3.
-```
-
-### 新增：数学突破（1 张）
-
-参照图：G01（通用画风）加 B05。建议优先级 P3。
-
-#### I22 终于得证 · P3
-
-文件：`img/events/I22.webp`
-
-```
-A quiet stone study at dawn, a lone mathematician seen from behind at a long desk covered in hundreds of handwritten pages of diagrams and symbols that are only abstract marks, a small crowd of older scholars in the doorway leaning in to read, warm light from a tall window falling across the papers. No readable text or real symbols. Palette of candlelight amber and cream. Painterly digital illustration with textured brushwork, cinematic light, tiny figures with no recognizable faces, no text or letters. Landscape 3:2.
 ```
 
 ### 批次 21：太空探索（新增，13 张）
