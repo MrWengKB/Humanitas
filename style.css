@@ -256,14 +256,20 @@ html { background: #0d0f16; }
 .btn.icon-btn, body[data-style="glass"] .btn.icon-btn { background: transparent; color: var(--hud-ink); box-shadow: none; border: 1px solid rgba(255, 255, 255, 0.25); padding: 0; }
 body[data-style="glass"] .btn.ghost { color: var(--accent); }
 
-/* end-of-game chronicle on a parchment scroll (J06) */
-.card.chronicle {
+/* end-of-game chronicle on paper that fits the final era: parchment (J07), ledger paper (J08) or frosted glass (J09) */
+.card.chronicle { backdrop-filter: none; }
+body[data-style="ancient"] .card.chronicle {
   --ink: #2a1d10; --ink-soft: #5b4630; --accent: #8a3b1f; --edge: rgba(90, 60, 25, 0.35);
   color: var(--ink);
-  background: linear-gradient(rgba(247, 236, 210, 0.72), rgba(247, 236, 210, 0.72)), url("img/events/J06.webp") center / cover, #efe2c4;
-  backdrop-filter: none;
+  background: linear-gradient(rgba(247, 236, 210, 0.55), rgba(247, 236, 210, 0.55)), url("img/events/J07.webp") center / cover, #efe2c4;
 }
-.card.chronicle .chip { background: rgba(255, 250, 235, 0.6); color: var(--ink); }
+body[data-style="ancient"] .card.chronicle .chip { background: rgba(255, 250, 235, 0.6); color: var(--ink); }
+body[data-style="ledger"] .card.chronicle {
+  background: linear-gradient(rgba(244, 236, 216, 0.35), rgba(244, 236, 216, 0.35)), url("img/events/J08.webp") center / cover, var(--paper);
+}
+body[data-style="glass"] .card.chronicle {
+  background: linear-gradient(rgba(7, 18, 28, 0.72), rgba(7, 18, 28, 0.72)), url("img/events/J09.webp") center / cover, var(--bg);
+}
 .with-badge { display: flex; align-items: center; gap: 0.45em; }
 .icon.badge { width: 2.2em; height: 2.2em; flex: none; }
 .remaining { list-style: none; padding: 0; margin: 0.3em 0 0.6em; }
