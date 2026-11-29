@@ -481,6 +481,28 @@
       { t: L("Stay hidden", "保持隐蔽"), fx: { flag: "visitors", stab: 3 } }
     ] });
 
+  // ============================================================ Disaster responses
+  // Extra options added to every natural disaster when the state has the means for them (see H.eventOf in engine.js).
+  // scale: multiplier on the base option's population and harvest losses.
+  H.GOV = {
+    autocratic: ["tyranny", "absolute", "junta", "ultranationalist", "divine_right", "bureau_empire", "early_empire", "colonial_empire"],
+    democratic: ["republic", "direct_democracy", "constitutional", "parliamentary", "federal", "liberal_democracy", "social_democracy"],
+    theocratic: ["theocracy", "theo_chiefdom", "ecclesiastical", "divine_right"]
+  };
+  H.ENDURE = L("Endure it as best we can", "尽力挺过去");
+  H.DISASTER_RESPONSES = [
+    { id: "granaries", t: L("Open the state granaries", "开仓放粮"), scale: 0.6, trust: true,
+      c: s => !!(s.inst.bureaucracy || s.inst.census), fx: { prosp: -0.03, stab: 2 } },
+    { id: "army", t: L("Send in the army", "派军队救灾"), scale: 0.65,
+      c: s => !!s.inst.standing_army, fx: { stab: 2, timed: [{ k: "mil", v: -0.1, n: 2 }] } },
+    { id: "aid", t: L("Call for international aid", "请求国际援助"), scale: 0.55, trust: true,
+      c: s => s.era >= 7 && s.rivals.some(r => r.met && r.rel >= 2), fx: { rel: 1, stab: 1 } },
+    { id: "insurance", t: L("Insurance and reconstruction", "保险理赔与重建"), scale: 0.85, noProspLoss: true, trust: true,
+      c: s => has(s, "probability") && ["banking", "exchange", "central_bank"].some(e => s.econ.includes(e)), fx: { prosp: 0.02 } },
+    { id: "coverup", t: L("Play down the damage", "淡化灾情"), scale: 1.1,
+      c: s => H.GOV.autocratic.includes(s.system), fx: { stab: 4, timed: [{ k: "stabT", v: -1, n: 4 }] } }
+  ];
+
   H.EVENTS = E;
   H.EVENT_BY_ID = {};
   E.forEach(e => { H.EVENT_BY_ID[e.id] = e; });

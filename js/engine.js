@@ -203,7 +203,7 @@
 
   // ------------------------------------------------------------ Effects
   // Returns list of chips: {k, v, ...}
-  const NUM_MODS = ["food", "mil", "health", "growth", "K", "def", "famine", "disaster", "research", "landslide", "fert", "tsunamiDmg", "immPox", "immFever", "immPlague", "immFlu", "ecoT", "stabT", "prospT", "zealT"];
+  const NUM_MODS = ["food", "mil", "health", "growth", "K", "def", "famine", "disaster", "research", "landslide", "fert", "tsunamiDmg", "floodDmg", "droughtDmg", "quakeDmg", "stormDmg", "floodRisk", "droughtRisk", "landslideRisk", "fireRisk", "stormRisk", "immPox", "immFever", "immPlague", "immFlu", "ecoT", "stabT", "prospT", "zealT"];
 
   function rv(s, v) { return Array.isArray(v) ? range(s, v[0], v[1]) : v; }
 
@@ -213,11 +213,12 @@
     const chips = [];
     if (!fx) return chips;
     const cat = ctx.cat;
+    if (cat === "disaster" && ctx.ev && !ctx.noZeal && s.religion && H.GOV.theocratic.includes(s.system)) { s.zeal = clamp(s.zeal + 4, 0, 100); chips.push({ k: "zeal", v: 4 }); }
     // population
     if (fx.pop != null) {
       let f = rv(s, fx.pop);
       if (f < 0) {
-        if (cat === "disaster") { f *= Math.max(0.2, 1 + modSum(s, "disaster")); if (ctx.ev === "tsunami") f *= Math.max(0.2, 1 + modSum(s, "tsunamiDmg")); if (ctx.ev === "landslide") f *= Math.max(0.3, 1 + modSum(s, "landslide")); }
+        if (cat === "disaster") { f *= Math.max(0.2, 1 + modSum(s, "disaster")); if (ctx.ev === "tsunami") f *= Math.max(0.2, 1 + modSum(s, "tsunamiDmg")); if (ctx.ev === "landslide") f *= Math.max(0.3, 1 + modSum(s, "landslide")); const hm = HAZ_MOD[ctx.ev]; if (hm) f *= Math.max(0.3, 1 + modSum(s, hm)); }
         if (cat === "disease") { f *= Math.max(0.15, 1 - modSum(s, "health") * 0.8); if (ctx.imm) f *= Math.max(0.2, 1 - modSum(s, ctx.imm)); if (s.flags.isolated && ctx.ev === "imported_epidemic") f *= 1.3; }
         if (cat === "disease" && ecoLevel(s.eco) >= 3) f *= 1.25;
         f = Math.max(-0.95, f);
@@ -539,9 +540,48 @@
     if (st.k === "event" && st.skip) H.next(s);
   };
 
-  H.eventOf = st => st.idea ? H.ideaEvent(st.idea) : H.EVENT_BY_ID[st.id];
+  const RISK_MOD = { flood: "floodRisk", bigflood: "floodRisk", monsoon: "floodRisk", glof: "floodRisk", drought: "droughtRisk", locusts: "droughtRisk", sandstorm: "droughtRisk", landslide: "landslideRisk", wildfire: "fireRisk", cyclone: "stormRisk", winter: "stormRisk" };
+  const HAZ_MOD = { flood: "floodDmg", bigflood: "floodDmg", monsoon: "floodDmg", glof: "floodDmg", drought: "droughtDmg", locusts: "droughtDmg", sandstorm: "droughtDmg", wildfire: "droughtDmg", quake: "quakeDmg", sinkhole: "quakeDmg", eruption: "quakeDmg", cyclone: "stormDmg", winter: "stormDmg" };
+
+  // Disaster responses that depend on the state's institutions, technology and government (see data-events.js)
+  function scaleFx(b, k) {
+    const out = Object.assign({}, b);
+    const sc = v => Array.isArray(v) ? v.map(x => x < 0 ? x * k : x) : (v < 0 ? v * k : v);
+    if (out.pop != null) out.pop = sc(out.pop);
+    if (out.famineHit != null) out.famineHit = Array.isArray(out.famineHit) ? out.famineHit.map(x => x * k) : out.famineHit * k;
+    return out;
+  }
+  function responseFx(base, r) {
+    return s => {
+      let b = typeof base === "function" ? base(s) : (base || {});
+      b = scaleFx(b, r.scale);
+      if (r.noProspLoss && typeof b.prosp === "number" && b.prosp < 0) delete b.prosp;
+      const ex = typeof r.fx === "function" ? r.fx(s) : r.fx;
+      for (const k in ex) {
+        if (typeof ex[k] === "number" && typeof b[k] === "number") b[k] += ex[k];
+        else if (k === "timed" && b.timed) b.timed = b.timed.concat(ex.timed);
+        else b[k] = ex[k];
+      }
+      if (r.trust && H.GOV.democratic.includes(s.system)) b.stab = (b.stab || 0) + 3;
+      ["stab", "prosp"].forEach(k => { if (b[k] === 0) delete b[k]; });
+      return b;
+    };
+  }
+  H.disasterResponses = function (s, ev) {
+    if (!ev || ev.cat !== "disaster" || !H.DISASTER_RESPONSES) return [];
+    return H.DISASTER_RESPONSES.filter(r => r.c(s)).map(r => r.id);
+  };
+  H.eventOf = st => {
+    const ev = st.idea ? H.ideaEvent(st.idea) : H.EVENT_BY_ID[st.id];
+    if (!ev || !st.resp || !st.resp.length) return ev;
+    const base = ev.opts ? ev.opts[0].fx : ev.fx;
+    const extra = st.resp.map(id => H.DISASTER_RESPONSES.find(r => r.id === id)).filter(Boolean).map(r => ({ t: r.t, fx: responseFx(base, r), resp: r.id }));
+    const opts = ev.opts ? ev.opts.concat(extra) : [{ t: H.ENDURE, fx: ev.fx }].concat(extra);
+    return Object.assign({}, ev, { opts, fx: undefined });
+  };
 
   function prepareEvent(s, st) {
+    if (st.resp == null && !st.idea) st.resp = H.disasterResponses(s, H.EVENT_BY_ID[st.id]);
     const ev = H.eventOf(st);
     if (!ev) { st.skip = true; return; }
     if (ev.c && !st.forced && st.id !== "idea" && !ev.c(s) && !st.queued) { /* still valid when drawn; conditions may shift slightly */ }
@@ -658,7 +698,8 @@
         if (e.c && !e.c(s)) return;
         let w = e.w;
         if (e.hz) { const h = hazardWeight(s, e.hz); if (h <= 0) return; w *= h; }
-        if (e.cat === "disaster" && ["flood", "drought", "landslide", "sandstorm", "bigflood"].includes(e.id)) w *= hzMult;
+        if (e.cat === "disaster" && ["flood", "drought", "landslide", "sandstorm", "bigflood", "monsoon", "wildfire", "locusts", "cyclone", "glof", "sinkhole"].includes(e.id)) w *= hzMult;
+        if (RISK_MOD[e.id]) w *= Math.max(0.3, 1 + modSum(s, RISK_MOD[e.id]));
         if (e.cat === "disease") w *= el >= 3 ? 1.25 : el === 0 ? 0.9 : 1;
         if (e.cat === "disaster" || e.cat === "climate") w *= Math.max(0.3, 1 + modSum(s, "disaster") * 0.5);
         if (e.kind === "good" && s.badStreak >= 2) w *= 2.5;

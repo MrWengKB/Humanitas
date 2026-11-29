@@ -71,11 +71,11 @@
   const MOD_LABEL = {
     food: L("Food", "食物"), mil: L("Military", "军力"), health: L("Health", "健康"), growth: L("Growth", "人口增长"), K: L("Carrying capacity", "环境承载力"),
     def: L("Defence", "防御"), famine: L("Famine damage", "饥荒损失"), disaster: L("Disaster damage", "灾害损失"), research: L("Research", "研究"),
-    landslide: L("Landslide damage", "滑坡损失"), fert: L("Fertility", "生育率"), tsunamiDmg: L("Tsunami damage", "海啸损失"),
+    landslide: L("Landslide damage", "滑坡损失"), fert: L("Fertility", "生育率"), tsunamiDmg: L("Tsunami damage", "海啸损失"), floodDmg: L("Flood damage", "洪水损失"), droughtDmg: L("Drought damage", "旱灾损失"), quakeDmg: L("Earthquake damage", "地震损失"), stormDmg: L("Storm damage", "风暴损失"), floodRisk: L("Flood risk", "洪水风险"), droughtRisk: L("Drought risk", "旱灾风险"), landslideRisk: L("Landslide risk", "滑坡风险"), fireRisk: L("Wildfire risk", "野火风险"), stormRisk: L("Storm risk", "风暴风险"),
     immPox: L("Pox immunity", "天花免疫"), immFever: L("Fever immunity", "热病免疫"), immPlague: L("Plague immunity", "瘟疫免疫"), immFlu: L("Influenza immunity", "流感免疫"),
     ecoT: L("Ecology", "生态"), stabT: L("Stability", "稳定度"), prospT: L("Prosperity", "繁荣度"), zealT: L("Zeal", "狂热")
   };
-  const goodWhenLow = { famine: 1, disaster: 1, landslide: 1, tsunamiDmg: 1 };
+  const goodWhenLow = { famine: 1, disaster: 1, landslide: 1, tsunamiDmg: 1, floodDmg: 1, droughtDmg: 1, quakeDmg: 1, stormDmg: 1, floodRisk: 1, droughtRisk: 1, landslideRisk: 1, fireRisk: 1, stormRisk: 1 };
   const RESULT = {
     decisive: L("Decisive victory", "大获全胜"), win: L("Victory with losses", "惨胜"), stalemate: L("Stalemate", "僵持"), defeat: L("Defeat", "战败"),
     conquest: L("Conquered", "被征服"), tribute: L("Tribute paid; no battle", "缴纳贡品，避免了交战"), peace: L("Peace agreed", "达成和平"), fled: L("The people fled", "族人逃离了")
