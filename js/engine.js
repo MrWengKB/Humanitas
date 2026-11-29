@@ -334,6 +334,7 @@
     log(s, { k: "realm", v, n: s.realm });
   }
   H.changeRealm = changeRealm;
+  H.DYNASTIC = ["early_monarchy", "early_empire", "bureau_empire", "khanate", "feudal", "divine_right", "absolute", "colonial_empire"];
   H.realmCap = function (s) {
     const inst = { bureaucracy: 2, census: 1, written_law: 1, citizenship: 1, standing_army: 1 };
     let c = 1 + Math.floor(s.era / 3);
@@ -878,9 +879,10 @@
       rep.notes.push({ k: "breakaway" }); log(s, { k: "breakaway" });
     }
     // dynastic cycle: land and office concentrate in fewer hands
-    if (s.era >= 2 && !s.over) {
-      const G = H.GOV;
-      let d = G.democratic.includes(s.system) ? 0.5 : G.autocratic.includes(s.system) ? 2.5 : G.theocratic.includes(s.system) ? 1.8 : 1.3;
+    // only states ruled by a hereditary dynasty (kingdoms and empires) go through it
+    if (s.era >= 2 && !s.over && !H.DYNASTIC.includes(s.system)) s.decay = clamp(s.decay - 2, 0, 100);
+    else if (s.era >= 2 && !s.over) {
+      let d = ["absolute", "divine_right", "early_empire", "bureau_empire", "colonial_empire"].includes(s.system) ? 2.5 : 2.0;
       if (s.flags.inequality) d += 0.6;
       d += 0.12 * Math.max(0, s.realm - 3) + 0.5 * over;
       if (s.prosp < 0.8) d += 0.3;
