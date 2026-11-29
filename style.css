@@ -103,6 +103,9 @@ body[data-style="glass"] .btn { color: #03161d; }
 .title-screen .btn { background: rgba(20, 16, 10, 0.55); border-color: rgba(255, 200, 120, 0.7); color: #fbe8c4; backdrop-filter: blur(4px); }
 .title-screen .btn:hover:not([disabled]) { background: rgba(160, 80, 20, 0.7); }
 .ver { opacity: 0.6; font-size: 0.8em; margin-top: 2em; }
+.foot-link { font-size: 0.8em; margin: 0.6em 0 0; }
+.foot-link a { color: inherit; opacity: 0.75; text-decoration: none; }
+.foot-link a:hover { opacity: 1; text-decoration: underline; }
 
 /* ---------------- pages (new game, saves, options) */
 .page { max-width: 760px; margin: 0 auto; padding: 16px; color: var(--hud-ink); }

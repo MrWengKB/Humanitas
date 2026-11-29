@@ -223,6 +223,7 @@
             ${button(t("options"), 'data-a="options"', "big")}
           </nav>
           <p class="ver">${t("version", { v: H.VERSION })}</p>
+          <p class="foot-link"><a href="https://mrwengkb.github.io/FeatureReq/?app=Humanitas" target="_blank" rel="noopener">${t("suggestFeature")}</a></p>
         </div>
       </section>`;
     app().onclick = e => {

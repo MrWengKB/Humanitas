@@ -61,6 +61,7 @@
     close: L("Close", "关闭"),
     tagline: L("From the first fire to the first thinking machine.", "从第一堆篝火，到第一台会思考的机器。"),
     version: L("Version {v}", "版本 {v}"),
+    suggestFeature: L("Suggest a feature", "提出功能建议"),
     // new game
     ngTitle: L("A New People", "新的族群"),
     ngName: L("Name your people", "为你的族群命名"),
