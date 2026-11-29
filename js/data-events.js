@@ -402,6 +402,14 @@
   add({ id: "tin_traders", era: [1, 9], w: 0, kind: "good", cat: "econ", img: "I13", t: L("Traders bring what we lack", "商人带来了我们缺少的东西"),
     x: L("Merchants from far away offer {res} in exchange for our goods.", "远方的商人愿意用{res}交换我们的货物。"), fx: { prosp: -0.03, econ: "trade_routes" } });
 
+  add({ id: "proof", era: [4, 9], w: 1.5, c: s => has(s, "algebra") && !s.flags.proof, kind: "good", cat: "break", img: "I22", t: L("A proof at last", "终于得证"),
+    x: L("For generations, the Conjecture of the Nine Wells defeated every mind that tried it. Now a quiet mathematician has filled a hundred pages with its proof, and the oldest scholars cannot find a flaw.", "九井猜想困扰了一代又一代人，每一个尝试者都铩羽而归。如今一位沉默寡言的数学家用一百页纸写下了证明，最年长的学者们也找不出破绽。"),
+    opts: [
+      { t: L("Found an academy in their name", "以其名字创办学院"), fx: { flag: "proof", prosp: -0.03, research: 0.05, focus: { Know: 1.3 }, techChance: 0.3 } },
+      { t: L("Celebrate it across the land", "举国庆祝"), fx: { flag: "proof", stab: 6, prosp: 0.05, techChance: 0.15 } },
+      { t: L("Note it and move on", "记下此事，继续前行"), fx: { flag: "proof", timed: [{ k: "research", v: 0.2, n: 2 }], techChance: 0.1 } }
+    ] });
+
   // ============================================================ Space exploration (Atomic Age onward)
   const sp = s => s.flags.spaceProg == null ? (has(s, "satellite") ? 1 : 0) : s.flags.spaceProg;
   add({ id: "first_orbit", era: [7, 9], w: 6, c: s => (sp(s) >= 1 || s.era >= 8) && has(s, "satellite") && !s.flags.orbit, kind: "good", cat: "space", img: "K01", t: L("A voice from orbit", "来自轨道的声音"),
