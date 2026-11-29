@@ -4,11 +4,11 @@
 
 ## 进度
 
-原清单 133 张中已完成 131 张，还剩 J08、J09 两张界面背景；另外新增太空探索事件图 13 张（K01–K13），合计 **15 张**待生成。
+原清单 133 张中已完成 132 张，只剩 J09 一张界面背景；另外新增太空探索事件图 13 张（K01–K13），合计 **14 张**待生成。
 
 游戏里缺图的地方会显示占位画，所以任何顺序生成都不影响游戏运行。生成后按编号命名，放进对应文件夹（如 `img/events/H02.webp`），或者直接把 PNG 发给我，我来转换和放置。
 
-标注“游戏暂未使用”的图（J08、J09）仍在原计划中，但当前版本没有用到，可以以后接入界面背景。J07 已生成，同样暂未接入。
+J09 仍在原计划中但当前版本没有用到，可以以后接入界面背景。J07、J08 已生成，同样暂未接入。
 
 ## 画风说明（每个新对话开头发一次）
 
@@ -26,17 +26,9 @@ For every image in this conversation use one house style: painterly digital illu
 
 批次编号沿用原清单。
 
-### 批次 20：界面背景（2 张）
+### 批次 20：界面背景（1 张）
 
 参照图：J07（img/events/J07.webp）
-
-#### J08 账簿纸（启蒙至工业时代） · P3 · 游戏暂未使用
-
-文件：`img/events/J08.webp`
-
-```
-A seamless background texture of cream ledger paper from the industrial age, very faint printed ruling lines, slight soot smudges at the corners, very low contrast so text stays readable on top of it. No text, no letters, no numbers. Portrait 2:3.
-```
 
 #### J09 数字玻璃（原子能至 AI 时代） · P3 · 游戏暂未使用
 
