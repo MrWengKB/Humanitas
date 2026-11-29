@@ -12,6 +12,9 @@ const strings = new Set();
 const src = files.map(f => fs.readFileSync(path.join(root, "js", f), "utf8")).join("\n");
 const re = /L\(\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*,\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*\)/g;
 let m; while ((m = re.exec(src))) { strings.add(JSON.parse(m[2].replace(/^'|'$/g, '"'))); }
+// technology names are written as tuples: ["id", era, "Branch", [reqs], "English", "中文", ...]
+const reTech = /\["[a-z0-9_]+", \d+, "\w+", \[[^\]]*\], "(?:[^"\\]|\\.)*", ("(?:[^"\\]|\\.)*")/g;
+while ((m = reTech.exec(src))) strings.add(JSON.parse(m[1]));
 const arr = Array.from(strings);
 const chars = Array.from(new Set(arr.join("").split(""))).filter(c => /[㐀-鿿]/.test(c));
 const input = JSON.stringify({ s: arr, c: chars });
