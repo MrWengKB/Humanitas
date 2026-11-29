@@ -294,7 +294,7 @@
   }
 
   // ------------------------------------------------------------ game screen
-  function startFrom(state) { S = state; renderGame(); }
+  function startFrom(state) { S = state; if (H.migrate) H.migrate(S); renderGame(); }
   H.ui.startFrom = startFrom;
 
   function peopleName() { return S.people || t("defaultPeople"); }
@@ -691,7 +691,7 @@
         <h4>${t("pPop")}</h4><p>${fmtNum(S.pop)} · ${t("carrying")} ${fmtNum(c.K)} · ${t("lifeExp")} ${Math.round(c.le)} · ${t("fertility")} ${c.fert.toFixed(1)}${S.ageing ? " · " + tx(L("Ageing Society", "老龄化社会")) + " " + ROMAN[S.ageing] : ""}</p>
         <h4>${t("pEco")}</h4><p>${Math.round(S.eco)} · ${esc(tx(ecl.n))}</p>
         <h4>${t("system")}</h4><p><b>${esc(tx(sysd.n))}</b> <small>${esc(tx(sysd.s))}</small>${S.darkAge ? ` · <span class="warn">${t("darkAge")}</span>` : ""}${S.flags.vassal ? ` · <span class="warn">${t("vassal")}</span>` : ""}</p>
-        <h4>${tx(L("Realm", "疆域"))}</h4><p><b>${esc(realmName(S.realm || 1))}</b> · ${tx(L("{n} lands", "{n} 块土地"), { n: S.realm || 1 })}${S.colonies ? tx(L(", {c} of them colonies", "，其中 {c} 块为殖民地"), { c: S.colonies }) : ""} · ${tx(L("can govern {c} at home", "本土可治理 {c} 块"), { c: H.realmCap(S) })}${H.overreach(S) > 0.2 ? ` · <span class="warn">${tx(L("overstretched", "过度扩张"))}</span>` : ""}${S.flags.reservation ? ` · <span class="warn">${tx(L("confined to a reserved land", "被限制在保留地内"))}</span>` : ""}</p>
+        <h4>${tx(L("Realm", "疆域"))}</h4><p><b>${esc(realmName(S.realm || 1))}</b> · ${tx((S.realm || 1) === 1 ? L("1 land", "1 块土地") : L("{n} lands", "{n} 块土地"), { n: S.realm || 1 })}${S.colonies ? tx(L(", {c} of them colonies", "，其中 {c} 块为殖民地"), { c: S.colonies }) : ""} · ${tx(L("can govern {c} at home", "本土可治理 {c} 块"), { c: H.realmCap(S) })}${H.overreach(S) > 0.2 ? ` · <span class="warn">${tx(L("overstretched", "过度扩张"))}</span>` : ""}${S.flags.reservation ? ` · <span class="warn">${tx(L("confined to a reserved land", "被限制在保留地内"))}</span>` : ""}</p>
         <h4>${tx(L("Cultural identity", "文化认同"))}</h4><p>${Math.round(S.identity == null ? 100 : S.identity)} · ${esc(levelOf(IDENTITY_LEVELS, S.identity == null ? 100 : S.identity, true))}</p>
         <h4>${tx(L("Court and land (decay)", "朝政与土地（腐朽度）"))}</h4><p>${Math.round(S.decay || 0)} · ${esc(levelOf(DECAY_LEVELS, S.decay || 0))}${S.flags.unequal ? ` · <span class="warn">${tx(L("unequal treaties", "不平等条约"))}</span>` : ""}</p>
         <h4>${t("pStab")} / ${t("pProsp")}</h4><p>${Math.round(S.stab)} / ×${S.prosp.toFixed(2)}</p>
