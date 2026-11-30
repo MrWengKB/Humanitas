@@ -4,7 +4,7 @@
 
 ## 进度
 
-原清单 133 张已全部完成；太空探索事件图 K01–K05 已完成，还剩 K06–K13 共 **8 张**待生成。
+原清单 133 张已全部完成；太空探索事件图 K01–K07 已完成，还剩 K08–K13 共 **6 张**待生成。
 
 游戏里缺图的地方会显示占位画，所以任何顺序生成都不影响游戏运行。生成后按编号命名，放进对应文件夹（如 `img/events/H02.webp`），或者直接把 PNG 发给我，我来转换和放置。
 
@@ -29,22 +29,6 @@ For every image in this conversation use one house style: painterly digital illu
 ### 批次 21：太空探索（新增，13 张）
 
 参照图：K01–K03 用 B08，K04–K08 用 B09，K09–K13 用 B10。建议优先级 P2。
-
-#### K06 天上的房子（空间站） · P2
-
-文件：`img/events/K06.webp`
-
-```
-A modular space station with long solar wings above a sunlit planet, a tiny astronaut on a tether, a thin sunrise line along the horizon, no flags or logos. Palette of night blue and electric cyan. Painterly digital illustration with textured brushwork, cinematic light, tiny figures with no recognizable faces, no text or letters. Landscape 3:2.
-```
-
-#### K07 来自群星的信号 · P2
-
-文件：`img/events/K07.webp`
-
-```
-A giant radio telescope dish at night under the Milky Way, a single lit control-room window at its base with a lone small figure, a faint pulse of light rising from the dish into the sky. Palette of night blue and electric cyan. Painterly digital illustration with textured brushwork, cinematic light, tiny figures with no recognizable faces, no text or letters. Landscape 3:2.
-```
 
 #### K08 他们回复了 · P2
 
