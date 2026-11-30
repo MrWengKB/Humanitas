@@ -441,7 +441,7 @@
       { t: L("Build it alone", "独自建造"), fx: { flag: "station", prosp: -0.06, stab: 4, tag: "space_age", focus: { Tool: 1.1, Know: 1.1 } } },
       { t: L("Too expensive", "太昂贵了"), fx: { prosp: 0.03 } }
     ] });
-  add({ id: "exoplanet", era: [8, 9], w: 5, c: s => !!s.flags.telescope && !s.flags.exoplanet, kind: "good", cat: "space", img: "K05", t: L("A world like ours", "一个像我们一样的世界"),
+  add({ id: "exoplanet", era: [8, 9], w: 7, c: s => !!s.flags.telescope && !s.flags.exoplanet, kind: "good", cat: "space", img: "K05", t: L("A world like ours", "一个像我们一样的世界"),
     x: L("Forty light-years away, a planet the size of ours circles a quiet orange star. Its light carries the faint signature of water vapour, and of oxygen.", "四十光年外，一颗与我们世界大小相当的行星绕着一颗平静的橙色恒星运行。它的光谱里有水蒸气的微弱印记，还有氧气。"),
     opts: [
       { t: L("Fund a closer look", "投入资金进一步观测"), fx: { flag: "exoplanet", prosp: -0.04, focus: { Know: 1.2, Nav: 1.2 } } },
@@ -467,11 +467,11 @@
   add({ id: "mars_child", era: [9, 9], w: 4, c: s => has(s, "mars_colony") && !s.flags.marsChild, kind: "good", cat: "space", img: "K10", t: L("Born on another world", "生于另一个世界"),
     x: L("Under a dome on the red planet, the first child born off the home world cries for the first time. She will never feel a sea breeze.", "在红色星球的穹顶下，第一个在母星之外出生的孩子发出了第一声啼哭。她将永远感受不到海风。"),
     fx: { flag: "marsChild", stab: 6, tag: "star_voyagers" } });
-  add({ id: "colony_ship", era: [9, 9], w: 6, c: s => has(s, "interstellar") && !!s.flags.exoplanet && !s.flags.colonyShip, kind: "neutral", cat: "space", img: "K11", t: L("The long voyage", "漫长的航程"),
+  add({ id: "colony_ship", era: [9, 9], w: 12, c: s => has(s, "interstellar") && !!s.flags.exoplanet && !s.flags.colonyShip, kind: "neutral", cat: "space", img: "K11", t: L("The long voyage", "漫长的航程"),
     x: L("A ship is ready to cross forty light-years to the world like ours. Those who board will never see home again; their grandchildren will arrive.", "一艘飞船已准备好穿越四十光年，前往那个像我们一样的世界。登船的人再也见不到故乡，抵达的将是他们的孙辈。"),
     opts: [
-      { t: L("Send the colonists", "送出殖民者"), fx: { flag: "colonyShip", prosp: -0.08, stab: 4, tag: "star_voyagers", queue: [{ ev: "planetfall", d: [8, 14], p: 1, hint: L("A ship is crossing the dark between the stars.", "一艘飞船正穿越星际间的黑暗。") }] } },
-      { t: L("Send only machines and seeds", "只送机器与种子"), fx: { flag: "colonyShip", prosp: -0.04, focus: { Know: 1.1, Agr: 1.1 }, queue: [{ ev: "planetfall", d: [6, 10], p: 0.8 }] } },
+      { t: L("Send the colonists", "送出殖民者"), fx: { flag: "colonyShip", prosp: -0.08, stab: 4, tag: "star_voyagers", queue: [{ ev: "planetfall", d: [5, 9], p: 1, hint: L("A ship is crossing the dark between the stars.", "一艘飞船正穿越星际间的黑暗。") }] } },
+      { t: L("Send only machines and seeds", "只送机器与种子"), fx: { flag: "colonyShip", prosp: -0.04, focus: { Know: 1.1, Agr: 1.1 }, queue: [{ ev: "planetfall", d: [4, 8], p: 0.8 }] } },
       { t: L("Not yet", "还不是时候"), fx: { prosp: 0.02 } }
     ] });
   add({ id: "planetfall", era: [9, 9], w: 0, kind: "good", cat: "space", img: "K12", t: L("Planetfall", "登陆新世界"),

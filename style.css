@@ -270,6 +270,9 @@ body[data-style="ledger"] .card.chronicle {
 body[data-style="glass"] .card.chronicle {
   background: linear-gradient(rgba(7, 18, 28, 0.72), rgba(7, 18, 28, 0.72)), url("img/events/J09.webp") center / cover, var(--bg);
 }
+.frontier-teaser { margin: 1.2em 0 0.6em; padding: 0.9em 1em; border: 1px solid var(--accent); border-radius: var(--radius); background: rgba(60, 198, 214, 0.08); }
+.frontier-teaser h3 { margin: 0.25em 0 0.35em; }
+.frontier-teaser p { margin: 0; }
 .with-badge { display: flex; align-items: center; gap: 0.45em; }
 .icon.badge { width: 2.2em; height: 2.2em; flex: none; }
 .remaining { list-style: none; padding: 0; margin: 0.3em 0 0.6em; }

@@ -860,6 +860,7 @@
         if (e.id === "peasant_revolt" || e.id === "strike" || e.id === "slave_revolt") w *= 1 + Math.max(0, H.tension(s) - 20) / 25;
         if (e.cat === "war" && s.flags.umbrella) w *= 0.5;
         if (e.cat === "war" && s.era === 0) w *= 0.5;
+        if (e.cat === "space" && s.endless) w *= 1.5;
         items.push({ e, w });
       });
       const ch = weighted(s, items);
@@ -925,7 +926,7 @@
         if (!s.target || !techAvailable(s, H.TECHS[s.target])) s.target = chooseTarget(s);
         if (!s.target) break;
         const t = H.TECHS[s.target];
-        const cost = H.ERAS[t.era].value * (t.frontier ? 10 : t.era === 9 && !t.trig ? 4 : 1) * (t.era > s.era ? 1.6 : 1) * (1 + 0.08 * s.techs.filter(x => H.TECHS[x].era === t.era).length) / branchMult(s, t.br);
+        const cost = H.ERAS[t.era].value * (t.frontier ? 6 : t.era === 9 && !t.trig ? 4 : 1) * (t.era > s.era ? 1.6 : 1) * (1 + 0.08 * s.techs.filter(x => H.TECHS[x].era === t.era).length) / branchMult(s, t.br);
         if (s.rp >= cost) { s.rp -= cost; const id = t.id; gainTech(s, id, null); rep.techs.push(id); log(s, { k: "tech", id }); }
         else break;
       }

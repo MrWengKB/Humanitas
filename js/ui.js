@@ -561,9 +561,13 @@
         ${fc.length ? `<h4>${t("furthest")}</h4><ol class="furthest">${fc.map(x => { const d = H.DECISION_BY_ID[x.src.dec]; return `<li><b>${esc(tx(d.opts[x.src.opt].t))}</b> <small>(${esc(tx(d.t))}, ${t("turn", { n: x.src.turn })}) → ${esc(tx(H.TAGS[x.t].n))} ${ROMAN[S.tags[x.t]]}</small></li>`; }).join("")}</ol>` : ""}
         <h4>${t("timeline")}</h4>
         <ul class="timeline">${timeline.map(x => `<li><span>${esc(fmtYear(x.year))}</span> ${esc(logText(x))}</li>`).join("")}</ul>
+        ${type === "victory" ? `<div class="frontier-teaser">
+          <div class="kicker">${tx(L("Your story can go on", "你的故事还可以继续"))}</div>
+          <h3>${tx(L("Beyond the AI Age lies the Frontier", "AI 时代之后，是前沿"))}</h3>
+          <p>${tx(L("{n} new technologies, from fusion power to starships. Colonies on other worlds, and the question of who governs them. A union of the home world, children born under another sky, and perhaps an answer from the stars.", "{n} 项新科技，从核聚变到星际飞船。其他世界上的殖民地，以及由谁来治理它们的难题。母星的联合、在另一片天空下出生的孩子，也许还有来自群星的回应。"), { n: H.TECH_LIST.filter(x => x.frontier).length })}</p>
+        </div>` : ""}
         <div class="row end">
-          ${type === "victory" ? button(t("endless"), 'data-a="endless"', "ghost") : ""}
-          ${button(t("toTitle"), 'data-a="totitle"', "big")}
+          ${type === "victory" ? button(t("toTitle"), 'data-a="totitle"', "ghost") + button(t("endless"), 'data-a="endless"', "big") : button(t("toTitle"), 'data-a="totitle"', "big")}
         </div>
       </article>`);
   }
@@ -671,7 +675,7 @@
       const head = S.era >= 9 && S.endless ? tx(L("Still to discover (AI Age and Frontier)", "尚待发现（AI 时代与前沿）")) : tx(L("Still to discover in {era}", "{era}尚待发现"), { era: tx(H.ERAS[S.era].n) });
       if (!pool.length) {
         const msg = S.era >= 9 && S.endless ? L("The tech tree is complete. Every technology has been discovered.", "科技树已全部完成，所有科技均已发现。")
-          : S.era >= 9 ? L("Every technology of this age has been discovered. Continue in Endless mode to unlock the Frontier.", "这个时代的科技已全部发现。以无尽模式继续，可解锁前沿科技。")
+          : S.era >= 9 ? L("Every technology of this age has been discovered. Choose \u201cContinue to the Frontier\u201d after your victory to unlock the Frontier.", "这个时代的科技已全部发现。胜利后选择「继续前往前沿」，可解锁前沿科技。")
           : L("Every technology of this age has been discovered.", "这个时代的科技已全部发现。");
         return `<h4>${esc(head)}</h4><p class="muted">${esc(tx(msg))}</p>`;
       }

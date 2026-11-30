@@ -204,7 +204,7 @@
     finalState: L("Final state", "最终状态"),
     timeline: L("Timeline", "时间线"),
     turnsPlayed: L("{n} turns", "{n} 个回合"),
-    endless: L("Continue in Endless mode", "以无尽模式继续"),
+    endless: L("Continue to the Frontier", "继续前往前沿"),
     toTitle: L("Return to title", "返回标题"),
     // misc
     bce: L("{y} BCE", "公元前 {y} 年"),
