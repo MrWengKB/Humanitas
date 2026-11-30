@@ -4,7 +4,7 @@
 
 ## 进度
 
-原清单 133 张已全部完成；太空探索事件图 K01–K10 已完成，还剩 K11–K13 共 **3 张**待生成。
+原清单 133 张已全部完成；太空探索事件图 K01–K13 也已全部完成，目前**没有待生成的图片**。
 
 游戏里缺图的地方会显示占位画，所以任何顺序生成都不影响游戏运行。生成后按编号命名，放进对应文件夹（如 `img/events/H02.webp`），或者直接把 PNG 发给我，我来转换和放置。
 
@@ -30,27 +30,4 @@ For every image in this conversation use one house style: painterly digital illu
 
 参照图：K01–K03 用 B08，K04–K08 用 B09，K09–K13 用 B10。建议优先级 P2。
 
-#### K11 漫长的航程（星际殖民飞船） · P2
-
-文件：`img/events/K11.webp`
-
-```
-A vast slender colony ship departing a dock in lunar orbit, the home world behind it, tiny silhouettes watching from a large observation window in the foreground, epic scale. Palette of soft white, pale cyan and warm dawn gold. Painterly digital illustration with textured brushwork, cinematic light, tiny figures with no recognizable faces, no text or letters. Landscape 3:2.
-```
-
-#### K12 登陆新世界 · P2
-
-文件：`img/events/K12.webp`
-
-```
-Settlers in light suits stepping out of a landing craft onto an alien world with a copper-coloured sky, strange tall vegetation and two moons, quiet and triumphant, figures seen from behind. Palette of copper, pale cyan and warm dawn gold. Painterly digital illustration with textured brushwork, cinematic light, tiny figures with no recognizable faces, no text or letters. Landscape 3:2.
-```
-
-#### K13 来访者 · P2
-
-文件：`img/events/K13.webp`
-
-```
-An immense smooth alien craft of unfamiliar design hanging silently in orbit beside the Moon, a tiny human spacecraft approaching it, awe and unease, no lights spelling shapes or symbols. Palette of soft white, pale cyan and deep night blue. Painterly digital illustration with textured brushwork, cinematic light, tiny figures with no recognizable faces, no text or letters. Landscape 3:2.
-```
-
+（本批次已全部完成）
