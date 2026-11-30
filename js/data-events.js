@@ -664,6 +664,16 @@
     ] });
 
   // --- Governing worlds beyond the home world (Endless mode)
+  add({ id: "world_union", era: [9, 9], w: 5, c: s => s.endless && !s.flags.worldUnion && (s.colonies >= 2 || s.rivals.some(r => r.space && !r.gone)) && s.rivals.some(r => r.met && !r.gone && !r.space && !r.kin),
+    kind: "neutral", cat: "space", img: "K06", t: L("One world, many worlds", "一个母星，众多世界"),
+    x: L("Next to the Martians and the starfarers, the old nations of the home world suddenly look alike. Leaders gather to talk of a single union of the home world.", "与火星人和星际航行者相比，母星上的古老国家忽然显得彼此相像。各国领袖聚在一起，商议建立统一的母星联盟。"),
+    opts: [
+      { t: L("Lead the union", "领导这个联盟"), c: s => s.rivals.some(r => r.met && !r.gone && !r.space && r.rel >= 2), lock: L("No friendly nation would follow you", "没有友好的国家愿意追随你"),
+        fx: { mergeEarth: "lead", system: "planetary_union", flag: "worldUnion", stab: -3, spaceReset: true } },
+      { t: L("Join as an equal member", "以平等成员身份加入"), fx: { mergeEarth: "join", system: "planetary_union", flag: "worldUnion", stab: 8, prosp: 0.05, spaceReset: true } },
+      { t: L("Stay sovereign", "保持主权独立"), fx: { flag: "worldUnion", stab: 3, rel: -1 } }
+    ] });
+
   add({ id: "colony_independence", era: [9, 9], w: 0, kind: "bad", cat: "space", img: "K10", t: L("The colonies declare independence", "殖民地宣布独立"),
     x: L("Orders from home take twenty minutes to arrive and months to matter. The colonists, born under another sky, have voted to govern themselves.", "来自母星的命令要二十分钟才能送达，要几个月才见效果。在另一片天空下出生的殖民者投票决定自己管理自己。"),
     opts: [

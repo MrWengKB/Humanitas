@@ -419,6 +419,7 @@
     interplanetary_federation: { era: 9, n: L("Interplanetary Federation", "星际联邦"), m: { stabT: 0.5, prospT: 0.01, research: 0.1 }, s: L("Equal worlds, slow decisions", "各世界平等，决策缓慢") },
     charter_company: { era: 9, n: L("Charter Company Directorate", "特许公司董事会"), m: { prospT: 0.03, stabT: -0.5 }, s: L("Rich outposts, restless workers", "前哨富裕，工人不安") },
     habitat_technocracy: { era: 9, n: L("Habitat Technocracy", "栖居地技术官僚制"), m: { research: 0.3, stabT: 1 }, s: L("Life support first, dissent is dangerous", "生命维持至上，异见危险") },
+    planetary_union: { era: 9, n: L("Planetary Union", "行星联盟"), m: { stabT: 0.8, prospT: 0.01, research: 0.1 }, s: L("One home world, one voice", "一个母星，一个声音") },
     generation_council: { era: 9, n: L("Generation-ship Council", "世代飞船议会"), m: { stabT: 1 }, s: L("Order kept across centuries", "跨越数百年的秩序") }
   };
 

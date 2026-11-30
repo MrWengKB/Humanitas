@@ -101,6 +101,7 @@
       case "kinNew": return tx(L("A kin people goes its own way: {r}", "一支同族自立门户：{r}"), { r: H.rivalName(S.rivals[c.r]) });
       case "kinJoin": return tx(L("They join {r}", "他们投奔了{r}"), { r: H.rivalName(S.rivals[c.r]) });
       case "kinBack": return tx(L("{r} rejoin your people", "{r}重新回归你的族群"), { r: H.rivalName(S.rivals[c.r]) });
+      case "merged": return tx(L("{r} joins the union", "{r}加入了联盟"), { r: H.rivalName(S.rivals[c.r]) });
       case "kinSplitP": return tx(L("Part of the people goes its own way", "一部分族人将自立门户"));
       case "reuniteP": return tx(L("Reunite with your kin", "与同族重新合一"));
       case "loseColonies": return tx(L("The colonies are lost", "失去殖民地"));
@@ -160,7 +161,7 @@
     if (c.k === "famine" || c.k === "untag" || c.k === "vassal" || c.k === "nuke" || c.k === "reservation" || c.k === "loseColonies") return "neg";
     if (c.k === "decay") return c.v < 0 ? "pos" : "neg";
     if (c.k === "hier") return "neu";
-    if (c.k === "free" || c.k === "kinBack" || c.k === "reuniteP") return "pos";
+    if (c.k === "free" || c.k === "kinBack" || c.k === "reuniteP" || c.k === "merged") return "pos";
     if (c.k === "kinNew" || c.k === "kinJoin" || c.k === "kinSplitP") return "neu";
     if (c.k === "gamble") return "neu";
     if (c.k === "result" && c.r === "gambleWin") return "pos";
@@ -219,6 +220,7 @@
     if (fx.hier) out.push({ k: "hier", v: fx.hier });
     if (fx.kinSplit) out.push({ k: "kinSplitP" });
     if (fx.reunite) out.push({ k: "reuniteP" });
+    if (fx.mergeEarth === "lead") out.push({ k: "note", t: L("Friendly nations merge into you", "友好国家并入你的国家") });
     if (fx.gamble) out.push({ k: "gamble", p: fx.gamble.p });
     if (fx.religion) out.push({ k: "religion" });
     if (fx.era != null && fx.era > s.era) out.push({ k: "era", n: fx.era });
@@ -540,7 +542,7 @@
     const img = { victory: "J01", extinction: "J02", absorbed: "J03", nuclear: "J04" }[type];
     const leg = H.legacyTitle(S);
     const fc = H.furthestChoices(S);
-    const timeline = S.log.filter(x => ["era", "religion", "battle", "dark", "system", "vassal", "independence", "rivalBomb", "over", "breakaway", "reservation", "kinSplit", "kinDrift", "kinBack"].includes(x.k) || (x.k === "ev" && H.EVENT_BY_ID[x.id] && ["disaster", "disease", "war"].includes(H.EVENT_BY_ID[x.id].cat)));
+    const timeline = S.log.filter(x => ["era", "religion", "battle", "dark", "system", "vassal", "independence", "rivalBomb", "over", "breakaway", "reservation", "kinSplit", "kinDrift", "kinBack", "merged"].includes(x.k) || (x.k === "ev" && H.EVENT_BY_ID[x.id] && ["disaster", "disease", "war"].includes(H.EVENT_BY_ID[x.id].cat)));
     if (!S.endTracked) { track("game_end", { result: type, era: S.era, turn: S.turn }); S.endTracked = true; }
     H.writeSave("auto", S);
     stage(`
@@ -586,6 +588,7 @@
       case "kinSplit": return tx(L("A kin people goes its own way: {r}", "一支同族自立门户：{r}"), { r: H.rivalName(S.rivals[x.r]) });
       case "kinDrift": return tx(L("Former kin become a separate people: {r}", "昔日同族成为独立民族：{r}"), { r: H.rivalName(S.rivals[x.r]) });
       case "kinBack": return tx(L("Kin reunited", "同族重新合一"));
+      case "merged": return tx(L("{r} joins the union", "{r}加入了联盟"), { r: H.rivalName(S.rivals[x.r]) });
       case "reservation": return tx(L("Confined to a reserved land", "被限制在保留地内"));
       case "realm": return `${tx(L("Realm", "疆域"))} ${sgn(x.v)} → ${realmName(x.n)}`;
       case "rivalBomb": return tx(L("{r} builds the bomb", "{r}造出了原子弹"), { r: H.rivalName(S.rivals[x.r]) });

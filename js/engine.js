@@ -259,6 +259,12 @@
     if (fx.free && s.flags.vassal) liberate(s, chips);
     if (fx.kinSplit) splitKin(s, fx.kinSplit, chips);
     if (fx.loseColony && s.colonies > 0) changeRealm(s, -1, chips, 1);
+    if (fx.mergeEarth) {
+      const join = s.rivals.filter(r => r.met && !r.gone && !r.space && r.rel >= 2);
+      if (fx.mergeEarth === "lead") {
+        join.forEach(r => { r.gone = true; r.met = false; const before = s.pop; s.pop = Math.round(s.pop * 1.3); changeRealm(s, 2, chips, 0); chips.push({ k: "pop", v: s.pop / before - 1, a: before, b: s.pop }); chips.push({ k: "merged", r: s.rivals.indexOf(r) }); log(s, { k: "merged", r: s.rivals.indexOf(r) }); });
+      } else join.forEach(r => { r.rel = 3; });
+    }
     if (fx.spaceReset) { s.spacePressure = 0; s.flags.spaceAsked = false; }
     if (fx.spaceCol) { s.flags.spaceCol = true; changeRealm(s, 1, chips, 1); }
     if (fx.reunite && ctx.rival != null) reunite(s, ctx.rival, chips);
@@ -359,7 +365,7 @@
     khanate: 45, republic: 40, direct_democracy: 20, oligarchy: 60, tyranny: 60, bureau_empire: 70, confederation: 30, feudal: 75, divine_right: 80, ecclesiastical: 70,
     merchant_republic: 50, absolute: 75, constitutional: 50, parliamentary: 45, federal: 40, liberal_democracy: 35, socialist: 20, junta: 60, ultranationalist: 60,
     colonial_empire: 70, social_democracy: 25, developmental: 45, supranational: 35, digital_democracy: 25, technocracy: 50, surveillance: 65, ai_governance: 40,
-    interplanetary_federation: 35, charter_company: 80, habitat_technocracy: 60, generation_council: 50 };
+    interplanetary_federation: 35, planetary_union: 35, charter_company: 80, habitat_technocracy: 60, generation_council: 50 };
   const ORDER_IDEAS = ["confucianism", "neo_confucianism", "divine_right", "divine_kingship", "chivalry", "conservatism", "platonism", "social_darwinism"];
   const EQUAL_IDEAS = ["mohism", "social_contract", "liberalism", "republicanism", "utopian_socialism", "marxism", "anarchism", "feminism", "civil_rights", "social_dem"];
   H.hierTarget = function (s) {
@@ -989,7 +995,7 @@
     }
     // space colonies: light-speed delay makes rule from home ever harder
     if (s.flags.spaceCol && !s.over) {
-      const pr = { interplanetary_federation: 1, habitat_technocracy: 2, charter_company: 4 }[s.system] || 6;
+      const pr = { interplanetary_federation: 1, planetary_union: 2, habitat_technocracy: 2, charter_company: 4 }[s.system] || 6;
       s.spacePressure = (s.spacePressure || 0) + pr + range(s, 0, 1);
       if (s.spacePressure >= 30 && s.colonies > 0 && !s.flags.spaceAsked) { s.flags.spaceAsked = true; s.forced.push({ id: "colony_independence" }); }
     }
