@@ -4,7 +4,7 @@
 
 ## 进度
 
-原清单 133 张已全部完成；太空探索事件图 K01 已完成，还剩 K02–K13 共 **12 张**待生成。
+原清单 133 张已全部完成；太空探索事件图 K01–K02 已完成，还剩 K03–K13 共 **11 张**待生成。
 
 游戏里缺图的地方会显示占位画，所以任何顺序生成都不影响游戏运行。生成后按编号命名，放进对应文件夹（如 `img/events/H02.webp`），或者直接把 PNG 发给我，我来转换和放置。
 
@@ -29,14 +29,6 @@ For every image in this conversation use one house style: painterly digital illu
 ### 批次 21：太空探索（新增，13 张）
 
 参照图：K01–K03 用 B08，K04–K08 用 B09，K09–K13 用 B10。建议优先级 P2。
-
-#### K02 月球上的脚印 · P2
-
-文件：`img/events/K02.webp`
-
-```
-An astronaut in a plain white suit stepping down onto grey lunar dust beside a small landing craft, the blue home world hanging in a black sky, crisp hard shadows, no flags or insignia. Palette of mid-century teal and orange. Painterly digital illustration with textured brushwork, cinematic light, tiny figures with no recognizable faces, no text or letters. Landscape 3:2.
-```
 
 #### K03 失败的发射 · P2
 
