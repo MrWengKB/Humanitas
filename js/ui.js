@@ -265,7 +265,7 @@
             ${button(t("exportSaves"), 'data-a="export"', "big")}
             ${button(t("options"), 'data-a="options"', "big")}
           </nav>
-          <p class="ver">${t("version", { v: H.VERSION })}</p>
+          <p class="ver">${t("version", { v: H.VERSION })}${H.pwa && H.pwa.available() ? ` · <a href="#" class="install-link" data-a="install">${t("installApp")}</a>` : ""}</p>
           <p class="foot-link"><a href="https://mrwengkb.github.io/FeatureReq/?app=Humanitas" target="_blank" rel="noopener">${t("suggestFeature")}</a></p>
         </div>
       </section>`;
@@ -277,6 +277,7 @@
       if (act === "load") renderSaves("load", renderTitle);
       if (act === "export") renderExport(renderTitle);
       if (act === "options") renderOptions(renderTitle);
+      if (act === "install") { e.preventDefault(); H.pwa.install(); }
     };
   }
   H.ui.renderTitle = renderTitle;
@@ -829,7 +830,7 @@
           <div class="opt-row"><span>${t("optAnim")}</span>${tog("anim")}</div>
           <div class="opt-row"><span>${t("optAutosave")}</span>${tog("autosave")}</div>
           <div class="opt-row danger"><span></span>${button(t("optReset"), 'data-a="reset"', "small ghost")}</div>
-          <p class="ver">${t("version", { v: H.VERSION })}</p>
+          <p class="ver">${t("version", { v: H.VERSION })}${H.pwa && H.pwa.available() ? ` · <a href="#" class="install-link" data-a="install">${t("installApp")}</a>` : ""}</p>
         </div>
       </section>`;
     app().onclick = e => {

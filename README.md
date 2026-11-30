@@ -7,6 +7,7 @@ A text-based civilization game built from the Humanitas Game Design Document v0.
 ## Structure
 
 - `index.html`, `style.css`, `favicon.svg`, `privacy.html`
+- `manifest.webmanifest`, `sw.js`, `js/pwa.js`, `icons/` – web app (PWA) install and offline cache, and the "Install app" link
 - `android/` – Android app (WebView wrapper) and `play-store/` – Google Play assets
 - `js/i18n.js` – localization core and UI strings (English, 简体中文; 繁體中文 is generated)
 - `js/data-world.js` – eras, environments, climates, geology, technologies, milestones, institutions, political systems, ideas, religions
