@@ -4,7 +4,7 @@
 
 ## 进度
 
-原清单 133 张已全部完成；太空探索事件图 K01–K07 已完成，还剩 K08–K13 共 **6 张**待生成。
+原清单 133 张已全部完成；太空探索事件图 K01–K08、K10 已完成，还剩 K09、K11–K13 共 **4 张**待生成。
 
 游戏里缺图的地方会显示占位画，所以任何顺序生成都不影响游戏运行。生成后按编号命名，放进对应文件夹（如 `img/events/H02.webp`），或者直接把 PNG 发给我，我来转换和放置。
 
@@ -30,28 +30,12 @@ For every image in this conversation use one house style: painterly digital illu
 
 参照图：K01–K03 用 B08，K04–K08 用 B09，K09–K13 用 B10。建议优先级 P2。
 
-#### K08 他们回复了 · P2
-
-文件：`img/events/K08.webp`
-
-```
-A dim control room filled with glowing screens of strange geometric diagrams and unfamiliar abstract patterns, small figures of scientists gathered in awe, cool blue light, no readable symbols or letters. Palette of night blue and electric cyan. Painterly digital illustration with textured brushwork, cinematic light, tiny figures with no recognizable faces, no text or letters. Landscape 3:2.
-```
-
 #### K09 金属之山（小行星采矿） · P2
 
 文件：`img/events/K09.webp`
 
 ```
 Small robotic spacecraft guiding a huge pitted iron asteroid past the Moon, metallic glints in hard sunlight, industrial yet majestic. Palette of soft white, pale cyan and warm dawn gold. Painterly digital illustration with textured brushwork, cinematic light, tiny figures with no recognizable faces, no text or letters. Landscape 3:2.
-```
-
-#### K10 生于另一个世界（火星上的第一个孩子） · P2
-
-文件：`img/events/K10.webp`
-
-```
-Inside a glass dome on Mars, a small figure of a parent seen from behind holding a newborn, red desert and pale salmon sky outside, soft warm interior light. Palette of soft white, pale cyan and warm dawn gold. Painterly digital illustration with textured brushwork, cinematic light, tiny figures with no recognizable faces, no text or letters. Landscape 3:2.
 ```
 
 #### K11 漫长的航程（星际殖民飞船） · P2
