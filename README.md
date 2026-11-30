@@ -47,15 +47,10 @@ Download `Humanitas.apk` from the [apk-latest release](https://github.com/MrWeng
 
 从 [apk-latest 发布页](https://github.com/MrWengKB/Humanitas/releases/tag/apk-latest) 下载 `Humanitas.apk`，在安卓手机上打开安装（需要允许安装未知来源应用）。游戏打包在 App 里，离线也能玩。APK 启动时会检查有没有更新的版本并显示更新内容，由你决定安装或忽略。
 
-Adding a new `# What's new · 更新内容 vX.Y.Z` entry at the top of `version-history.md` and pushing to main makes GitHub Actions build two versions:
+Adding a new `# What's new · 更新内容 vX.Y.Z` entry at the top of `version-history.md` and pushing to main makes GitHub Actions build `Humanitas.apk` and publish it to the apk-latest release.
 
-在 `version-history.md` 顶部加上新的 `# What's new · 更新内容 vX.Y.Z` 条目并推送到 main，GitHub Actions 就会构建两个版本：
+在 `version-history.md` 顶部加上新的 `# What's new · 更新内容 vX.Y.Z` 条目并推送到 main，GitHub Actions 就会构建 `Humanitas.apk` 并发布到 apk-latest。
 
-- `Humanitas.apk` (direct): with the update check and Google Analytics.  
-  包含更新检查和 Google Analytics。
-- `Humanitas.aab` (play): for Google Play, with no update check and no Google Analytics.  
-  用于 Google Play，不含更新检查和 Google Analytics。
+The APK is signed with the upload key in the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Store assets and Play listing instructions are in `play-store/`, and the privacy policy is `privacy.html`.
 
-Both are signed with the upload key in the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Store assets and Play listing instructions are in `play-store/`, and the privacy policy is `privacy.html`.
-
-两者都用仓库密钥 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS` 和 `ANDROID_KEY_PASSWORD` 中的上传密钥签名。商店素材和 Play 上架说明在 `play-store/`，隐私政策是 `privacy.html`。
+APK 用仓库密钥 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS` 和 `ANDROID_KEY_PASSWORD` 中的上传密钥签名。商店素材和 Play 上架说明在 `play-store/`，隐私政策是 `privacy.html`。
