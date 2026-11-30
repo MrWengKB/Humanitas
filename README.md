@@ -18,8 +18,8 @@ A text-based civilization game built from the [Humanitas Game Design Document](d
   安卓 App（WebView 外壳）；Google Play 上架素材
 - `docs/GDD/` – Game Design Document (Markdown, PDF and figures)  
   游戏设计文档（Markdown、PDF 和插图）
-- `docs/Humanitas_Image_List.md` (and `.pdf`) – the image list and generation prompts  
-  图像清单与生成提示词（另有 PDF）
+- `docs/ImageList/` – Image list and generation prompts (Markdown and PDF)  
+  图像清单与生成提示词（Markdown 和 PDF）
 - `js/i18n.js` – localization core and UI strings (English, 简体中文; 繁體中文 is generated)  
   多语言核心与界面文字（英文、简体中文；繁体中文自动生成）
 - `js/data-world.js` – eras, environments, climates, geology, technologies, milestones, institutions, political systems, ideas, religions  
