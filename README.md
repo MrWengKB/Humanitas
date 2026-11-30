@@ -4,9 +4,9 @@ Guide a single people from a band of a few dozen hunter-gatherers to a civilizat
 
 引领一个民族，从几十人的狩猎采集部落，发展成能够创造人工智能的现代文明。
 
-A text-based civilization game built from the Humanitas Game Design Document v0.6. Plain HTML, CSS and JavaScript; no build step. Saves are kept in the browser (localStorage) and can be exported to and imported from a file.
+A text-based civilization game built from the [Humanitas Game Design Document](docs/GDD/Humanitas_Game_Design_Document.md) (v0.7, also as [PDF](docs/GDD/Humanitas_Game_Design_Document.pdf)). Plain HTML, CSS and JavaScript; no build step. Saves are kept in the browser (localStorage) and can be exported to and imported from a file.
 
-一款依据《Humanitas 游戏设计文档 v0.6》制作的文字文明游戏，使用纯 HTML、CSS 和 JavaScript，无需构建。存档保存在浏览器里（localStorage），也可以导出成文件或从文件导入。
+一款依据[《Humanitas 游戏设计文档》](docs/GDD/Humanitas_Game_Design_Document.md)（v0.7，另有 [PDF](docs/GDD/Humanitas_Game_Design_Document.pdf)）制作的文字文明游戏，使用纯 HTML、CSS 和 JavaScript，无需构建。存档保存在浏览器里（localStorage），也可以导出成文件或从文件导入。
 
 ## Structure · 文件结构
 
@@ -16,6 +16,8 @@ A text-based civilization game built from the Humanitas Game Design Document v0.
   网页应用（PWA）安装与离线缓存，以及「安装 App」链接
 - `android/` – Android app (WebView wrapper); `play-store/` – Google Play assets  
   安卓 App（WebView 外壳）；Google Play 上架素材
+- `docs/GDD/` – Game Design Document (Markdown, PDF and figures)  
+  游戏设计文档（Markdown、PDF 和插图）
 - `js/i18n.js` – localization core and UI strings (English, 简体中文; 繁體中文 is generated)  
   多语言核心与界面文字（英文、简体中文；繁体中文自动生成）
 - `js/data-world.js` – eras, environments, climates, geology, technologies, milestones, institutions, political systems, ideas, religions  
