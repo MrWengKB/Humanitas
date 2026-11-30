@@ -476,7 +476,7 @@
     ] });
   add({ id: "planetfall", era: [9, 9], w: 0, kind: "good", cat: "space", img: "K12", t: L("Planetfall", "登陆新世界"),
     x: L("Forty years later, a faint message arrives: they have landed. The air is thin but breathable, and the sky there is the colour of copper.", "四十年后，一条微弱的讯息传回：他们着陆了。那里的空气稀薄但可以呼吸，天空是铜色的。"),
-    fx: { flag: "planetfall", stab: 10, prosp: 0.08, K: 0.2, tag: "star_voyagers" } });
+    fx: { flag: "planetfall", stab: 10, prosp: 0.08, K: 0.2, tag: "star_voyagers", kinSplit: { rel: 3, kinShare: 0.05, space: "star", gov: "generation_council" } } });
   add({ id: "visitors", era: [9, 9], w: 3, c: s => s.endless && s.flags.contact === true && has(s, "interstellar") && !s.flags.visitors, kind: "neutral", cat: "space", img: "K13", t: L("Visitors", "来访者"),
     x: L("Something slows down at the edge of the system and settles into orbit beside the Moon. It is not ours, and it is waiting.", "某个东西在星系边缘减速，停在了月球旁边的轨道上。它不是我们的，而且它在等待。"),
     opts: [
@@ -663,12 +663,21 @@
       { t: L("Invite outside strongmen to restore order", "请外部强人来恢复秩序"), c: s => s.rivals.some(r => r.met), lock: L("No foreign power to call on", "没有可求助的外国势力"), fx: { decaySet: 20, stab: 10, flag: "vassal", system: null } }
     ] });
 
+  // --- Governing worlds beyond the home world (Endless mode)
+  add({ id: "colony_independence", era: [9, 9], w: 0, kind: "bad", cat: "space", img: "K10", t: L("The colonies declare independence", "殖民地宣布独立"),
+    x: L("Orders from home take twenty minutes to arrive and months to matter. The colonists, born under another sky, have voted to govern themselves.", "来自母星的命令要二十分钟才能送达，要几个月才见效果。在另一片天空下出生的殖民者投票决定自己管理自己。"),
+    opts: [
+      { t: L("Let them go in friendship", "友好地放手"), fx: { loseColony: true, kinSplit: { rel: 3, kinShare: 0.05, space: "mars", gov: "habitat_technocracy" }, stab: 3, spaceReset: true } },
+      { t: L("Offer them an equal seat in a federation", "邀请他们以平等身份加入联邦"), fx: { system: "interplanetary_federation", stab: -3, spaceReset: true } },
+      { t: L("Blockade their supply ships", "封锁他们的补给船"), fx: { rel: -1, battle: { foe: "colony", str: 1.1, win: { stab: -5, spaceReset: true }, lose: { loseColony: true, kinSplit: { rel: 0, kinShare: 0.05, space: "mars", gov: "habitat_technocracy" }, stab: -10, spaceReset: true } } } }
+    ] });
+
   // ============================================================ Disaster responses
   // Extra options added to every natural disaster when the state has the means for them (see H.eventOf in engine.js).
   // scale: multiplier on the base option's population and harvest losses.
   H.GOV = {
     autocratic: ["tyranny", "absolute", "junta", "ultranationalist", "divine_right", "bureau_empire", "early_empire", "colonial_empire"],
-    democratic: ["republic", "direct_democracy", "constitutional", "parliamentary", "federal", "liberal_democracy", "social_democracy"],
+    democratic: ["republic", "direct_democracy", "constitutional", "parliamentary", "federal", "liberal_democracy", "social_democracy", "interplanetary_federation"],
     theocratic: ["theocracy", "theo_chiefdom", "ecclesiastical", "divine_right"]
   };
   H.ENDURE = L("Endure it as best we can", "尽力挺过去");

@@ -725,7 +725,7 @@
     if (tab === "rivals") {
       const met = S.rivals.filter(r => r.met);
       if (!met.length) return `<p class="muted">${t("noRivals")}</p>`;
-      return `<ul class="list">${met.map(r => { const rel = H.RELATIONS[r.rel]; return `<li class="rival">${icon(rel.icon, "mini")}<span><b>${esc(H.rivalName(r))}</b><small>${t("relationship")}: ${esc(tx(rel.n))} · ${t("rivalEra")}: ${esc(tx(H.ERAS[r.era].n))} · ${t("religion")}: ${esc(tx(H.REL_TYPES[r.relType].n))}${r.nuke ? " · ☢ " + t("hasBomb") : ""}${r.kin ? " · " + (r.kinship >= 30 ? tx(L("kin of shared origin · kinship {k} · drifting apart", "同源同族 · 亲缘 {k} · 渐行渐远"), { k: Math.round(r.kinship) }) : tx(L("once your kin, now a separate people", "昔日同族，如今已是独立民族"))) : ""}</small></span></li>`; }).join("")}</ul>`;
+      return `<ul class="list">${met.map(r => { const rel = H.RELATIONS[r.rel]; return `<li class="rival">${icon(rel.icon, "mini")}<span><b>${esc(H.rivalName(r))}</b><small>${t("relationship")}: ${esc(tx(rel.n))} · ${t("rivalEra")}: ${esc(tx(H.ERAS[r.era].n))} · ${t("religion")}: ${esc(tx(H.REL_TYPES[r.relType].n))}${r.nuke ? " · ☢ " + t("hasBomb") : ""}${r.gov && H.SYSTEMS[r.gov] ? " · " + esc(tx(H.SYSTEMS[r.gov].n)) : ""}${r.kin ? " · " + (r.kinship >= 30 ? tx(L("kin of shared origin · kinship {k} · drifting apart", "同源同族 · 亲缘 {k} · 渐行渐远"), { k: Math.round(r.kinship) }) : tx(L("once your kin, now a separate people", "昔日同族，如今已是独立民族"))) : ""}</small></span></li>`; }).join("")}</ul>`;
     }
     if (tab === "log") {
       const items = S.log.slice().reverse().filter(x => x.k !== "tech" || true).slice(0, 120);

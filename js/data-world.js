@@ -318,8 +318,8 @@
     ["mind_upload", 9, "Med", ["bci", "agi"], "Mind Uploading", "意识上传", { frontier: true }],
     ["space_elevator", 9, "Con", ["nanofab"], "Space Elevator", "太空电梯", { frontier: true }],
     ["lunar_industry", 9, "Tool", ["space_elevator", "gp_robots"], "Lunar Industry", "月球工业", { frontier: true, fx: { prospT: 0.3 } }],
-    ["orbital_habitats", 9, "Con", ["space_elevator", "fusion_grid"], "Orbital Habitats", "轨道栖居地", { frontier: true, fx: { K: 0.2 } }],
-    ["mars_colony", 9, "Nav", ["orbital_habitats"], "Mars Colony", "火星殖民地", { frontier: true, fx: { K: 0.1 } }],
+    ["orbital_habitats", 9, "Con", ["space_elevator", "fusion_grid"], "Orbital Habitats", "轨道栖居地", { frontier: true, fx: { K: 0.2, spaceCol: true } }],
+    ["mars_colony", 9, "Nav", ["orbital_habitats"], "Mars Colony", "火星殖民地", { frontier: true, fx: { K: 0.1, spaceCol: true } }],
     ["fusion_drive", 9, "Nav", ["fusion_grid", "lunar_industry"], "Fusion Drive", "聚变推进", { frontier: true }],
     ["terraforming", 9, "Enr", ["mars_colony", "carbon_capture"], "Terraforming", "行星地球化改造", { frontier: true, fx: { K: 0.2 } }],
     ["interstellar", 9, "Nav", ["fusion_drive", "agi"], "Interstellar Probe", "星际探测器", { frontier: true }]
@@ -415,7 +415,11 @@
     digital_democracy: { era: 8, n: L("Digital Democracy", "数字民主"), m: { research: 0.15 }, s: L("Participation, misinformation", "广泛参与，虚假信息") },
     technocracy: { era: 8, n: L("Technocracy", "技术官僚统治"), m: { research: 0.3, stabT: -0.3 }, s: L("Research, legitimacy", "研究，合法性问题") },
     surveillance: { era: 8, n: L("Surveillance State", "监控国家"), m: { stabT: 1, research: -0.2 }, s: L("Control, dissent", "控制，异见") },
-    ai_governance: { era: 9, n: L("AI-assisted Governance", "AI 辅助治理"), m: { research: 0.3, stabT: 0.5 }, s: L("Powerful, accountability", "强大，问责难题") }
+    ai_governance: { era: 9, n: L("AI-assisted Governance", "AI 辅助治理"), m: { research: 0.3, stabT: 0.5 }, s: L("Powerful, accountability", "强大，问责难题") },
+    interplanetary_federation: { era: 9, n: L("Interplanetary Federation", "星际联邦"), m: { stabT: 0.5, prospT: 0.01, research: 0.1 }, s: L("Equal worlds, slow decisions", "各世界平等，决策缓慢") },
+    charter_company: { era: 9, n: L("Charter Company Directorate", "特许公司董事会"), m: { prospT: 0.03, stabT: -0.5 }, s: L("Rich outposts, restless workers", "前哨富裕，工人不安") },
+    habitat_technocracy: { era: 9, n: L("Habitat Technocracy", "栖居地技术官僚制"), m: { research: 0.3, stabT: 1 }, s: L("Life support first, dissent is dangerous", "生命维持至上，异见危险") },
+    generation_council: { era: 9, n: L("Generation-ship Council", "世代飞船议会"), m: { stabT: 1 }, s: L("Order kept across centuries", "跨越数百年的秩序") }
   };
 
   // ---------------------------------------------------------------- Ideas: folk beliefs, philosophies, ideologies

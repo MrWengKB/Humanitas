@@ -33,7 +33,7 @@
   const REL_TPL = [L("The Faith of the {x}", "{x}之信"), L("The {x} Rite", "{x}之礼"), L("The Way of the {x}", "{x}之道")];
   const REL_X = [L("Burning Sky", "燃烧天空"), L("Hundred Rivers", "百川"), L("Still Lake", "静湖"), L("Morning Star", "晨星"), L("First Flame", "初火"),
     L("Silent Mountain", "静默之山"), L("Open Hand", "张开之手"), L("Deep Spring", "深泉"), L("Twin Moons", "双月"), L("Green Root", "青根"), L("White Ash", "白烬"), L("Long Road", "长路")];
-  const KIN_NAMES = [L("The Northern Kin", "北方同族"), L("The River Kin", "河畔同族"), L("The Hill Kin", "山地同族"), L("The Western Kin", "西方同族"), L("The Coast Kin", "海滨同族"), L("The Eastern Kin", "东方同族")];
+  const KIN_NAMES = [L("The Northern Kin", "北方同族"), L("The River Kin", "河畔同族"), L("The Hill Kin", "山地同族"), L("The Western Kin", "西方同族"), L("The Coast Kin", "海滨同族"), L("The Eastern Kin", "东方同族"), L("The Martian Kin", "火星同族"), L("The Star Kin", "星际同族")];
   H.rivalName = r => r.kin && r.kinship >= 30 ? H.tx(KIN_NAMES[r.dir]) : H.tx(SYL_A[r.a]) + H.tx(SYL_B[r.b]);
   H.religionName = rel => rel ? H.tx(REL_TPL[rel.tpl], { x: H.tx(REL_X[rel.x]) }) : "";
 
@@ -258,6 +258,9 @@
     if (fx.decaySet != null) { const v = fx.decaySet - (s.decay || 0); s.decay = fx.decaySet; if (Math.round(v)) chips.push({ k: "decay", v: Math.round(v) }); }
     if (fx.free && s.flags.vassal) liberate(s, chips);
     if (fx.kinSplit) splitKin(s, fx.kinSplit, chips);
+    if (fx.loseColony && s.colonies > 0) changeRealm(s, -1, chips, 1);
+    if (fx.spaceReset) { s.spacePressure = 0; s.flags.spaceAsked = false; }
+    if (fx.spaceCol) { s.flags.spaceCol = true; changeRealm(s, 1, chips, 1); }
     if (fx.reunite && ctx.rival != null) reunite(s, ctx.rival, chips);
     if (fx.hier != null) { const v = Math.round(rv(s, fx.hier)); s.hier = clamp((s.hier == null ? 30 : s.hier) + v, 0, 100); if (v) chips.push({ k: "hier", v }); }
     if (fx.loyalty != null) { const v = Math.round(rv(s, fx.loyalty)); s.loyalty = clamp((s.loyalty == null ? 70 : s.loyalty) + v, 0, 100); if (v) chips.push({ k: "loyalty", v }); }
@@ -355,7 +358,8 @@
   const HIER_SYS = { kin_band: 5, egalitarian: 5, tribal_council: 15, chiefdom: 35, theo_chiefdom: 45, city_state: 35, early_monarchy: 55, theocracy: 65, early_empire: 65,
     khanate: 45, republic: 40, direct_democracy: 20, oligarchy: 60, tyranny: 60, bureau_empire: 70, confederation: 30, feudal: 75, divine_right: 80, ecclesiastical: 70,
     merchant_republic: 50, absolute: 75, constitutional: 50, parliamentary: 45, federal: 40, liberal_democracy: 35, socialist: 20, junta: 60, ultranationalist: 60,
-    colonial_empire: 70, social_democracy: 25, developmental: 45, supranational: 35, digital_democracy: 25, technocracy: 50, surveillance: 65, ai_governance: 40 };
+    colonial_empire: 70, social_democracy: 25, developmental: 45, supranational: 35, digital_democracy: 25, technocracy: 50, surveillance: 65, ai_governance: 40,
+    interplanetary_federation: 35, charter_company: 80, habitat_technocracy: 60, generation_council: 50 };
   const ORDER_IDEAS = ["confucianism", "neo_confucianism", "divine_right", "divine_kingship", "chivalry", "conservatism", "platonism", "social_darwinism"];
   const EQUAL_IDEAS = ["mohism", "social_contract", "liberalism", "republicanism", "utopian_socialism", "marxism", "anarchism", "feminism", "civil_rights", "social_dem"];
   H.hierTarget = function (s) {
@@ -389,6 +393,7 @@
     if (share) s.pop = Math.max(10, Math.round(s.pop * (1 - share)));
     if (o.land && s.realm - (s.colonies || 0) > 1) changeRealm(s, -1, chips, 0);
     const active = s.rivals.filter(r => r.kin && !r.gone);
+    if (active.length >= 2 && o.space) return;
     if (active.length >= 2) {
       // the breakaway joins the closer of the existing kin peoples
       const k = active.sort((a, b) => b.kinship - a.kinship)[0];
@@ -399,10 +404,10 @@
     }
     const usedA = s.rivals.map(r => r.a), usedD = s.rivals.filter(r => r.kin).map(r => r.dir);
     let a = 0; for (let i = 0; i < 30; i++) { a = randInt(s, 0, SYL_A.length - 1); if (!usedA.includes(a)) break; }
-    const dirs = [0, 1, 2, 3, 4, 5].filter(d => !usedD.includes(d));
+    const dirs = o.space ? [o.space === "star" ? 7 : 6] : [0, 1, 2, 3, 4, 5].filter(d => !usedD.includes(d));
     const r = { a, b: randInt(s, 0, SYL_B.length - 1), style: "kingdom", rel: o.rel != null ? o.rel : 3, off: 0,
       relType: s.religion ? s.religion.type : pick(s, Object.keys(H.REL_TYPES)), era: s.era, met: true, nuke: false, nukeAt: 0,
-      kin: true, kinship: 100, dir: dirs.length ? pick(s, dirs) : 0, since: s.turn, share: Math.max(0.1, o.kinShare || share) };
+      kin: true, kinship: 100, dir: dirs.length ? pick(s, dirs) : 0, since: s.turn, share: Math.max(0.1, o.kinShare || share), space: !!o.space, gov: o.gov || null };
     s.rivals.push(r);
     const i = s.rivals.length - 1;
     if (chips) chips.push({ k: "kinNew", r: i });
@@ -982,10 +987,16 @@
       if (s.loyalty <= 15 && !s.flags.duchyAsked) { s.flags.duchyAsked = true; s.forced.push({ id: "duchy_secedes" }); }
       if (s.loyalty > 30) s.flags.duchyAsked = false;
     }
+    // space colonies: light-speed delay makes rule from home ever harder
+    if (s.flags.spaceCol && !s.over) {
+      const pr = { interplanetary_federation: 1, habitat_technocracy: 2, charter_company: 4 }[s.system] || 6;
+      s.spacePressure = (s.spacePressure || 0) + pr + range(s, 0, 1);
+      if (s.spacePressure >= 30 && s.colonies > 0 && !s.flags.spaceAsked) { s.flags.spaceAsked = true; s.forced.push({ id: "colony_independence" }); }
+    }
     // kin neighbours drift apart; below 30 kinship they are a separate people with their own name
     s.rivals.forEach((r, i) => {
       if (!r.kin || r.gone || r.kinship < 30) return;
-      r.kinship = clamp(r.kinship - (r.rel >= 3 ? 2 : r.rel <= 0 ? 4 : 3), 0, 100);
+      r.kinship = clamp(r.kinship - (r.rel >= 3 ? 2 : r.rel <= 0 ? 4 : 3) * (r.space ? 2 : 1), 0, 100);
       if (r.kinship < 30) { if (r.rel === 3) r.rel = 2; rep.notes.push({ k: "kinDrift", r: i }); log(s, { k: "kinDrift", r: i }); }
     });
     // identity: erodes under foreign rule, slowly recovers in freedom

@@ -626,6 +626,16 @@
     ] });
 
   // ============================================================ Era-independent: focus (filler)
+  // Endless mode: who governs worlds beyond the home world?
+  add({ id: "SPACEGOV", era: [9, 9], p: 92, c: s => !!s.flags.spaceCol, t: L("Who governs the colonies?", "谁来治理殖民地？"),
+    q: L("A message to the colonies takes many minutes to arrive. Every order from home is already out of date when it lands.", "发往殖民地的消息要好几分钟才能送达。每一道来自母星的命令，到达时都已经过时了。"),
+    opts: [
+      { t: L("An Interplanetary Federation of equal worlds", "由平等世界组成的星际联邦"), fx: { system: "interplanetary_federation", stab: 3, spaceReset: true } },
+      { t: L("Let the companies that built them run them", "让建造殖民地的公司来管理"), fx: { system: "charter_company", prosp: 0.1 } },
+      { t: L("Put the life-support engineers in charge", "让生命维持工程师掌权"), fx: { system: "habitat_technocracy", focus: { Con: 1.1, Med: 1.1 } } },
+      { t: L("Rule them directly from home", "由母星直接统治"), fx: { stab: 3 } }
+    ] });
+
   add({ id: "FOCUS", era: [0, 9], p: 1, repeat: 3, t: L("Where shall we put our effort?", "我们该把力气用在哪里？"),
     q: L("No great question presses on the people this season. The leaders can choose what to strengthen.", "这一时期没有重大问题压在人们心头。领袖们可以选择要加强什么。"),
     opts: [
