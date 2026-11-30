@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Humanitas</string>
+    <string name="update_title">New version available</string>
+    <string name="update_body">A new version of Humanitas is ready to download.</string>
+    <string name="update_current">Installed: v%1$s</string>
+    <string name="update_latest">Latest: v%1$s</string>
+    <string name="update_ask">Download and install it? Open the APK when the download finishes and it will install over this version. Your saves are kept.</string>
+    <string name="update_yes">Download</string>
+    <string name="update_no">Later</string>
+    <string name="export_done">Saves exported</string>
+    <string name="export_fail">Could not save the file</string>
+</resources>

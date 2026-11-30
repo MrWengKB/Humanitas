@@ -6,7 +6,8 @@ A text-based civilization game built from the Humanitas Game Design Document v0.
 
 ## Structure
 
-- `index.html`, `style.css`, `favicon.svg`
+- `index.html`, `style.css`, `favicon.svg`, `privacy.html`
+- `android/` – Android app (WebView wrapper) and `play-store/` – Google Play assets
 - `js/i18n.js` – localization core and UI strings (English, 简体中文; 繁體中文 is generated)
 - `js/data-world.js` – eras, environments, climates, geology, technologies, milestones, institutions, political systems, ideas, religions
 - `js/data-tags.js` – lasting traits (Tags)
@@ -18,6 +19,17 @@ A text-based civilization game built from the Humanitas Game Design Document v0.
 - `js/music.js` – background music (`music/bgm.mp3`, the same track as ELAdventure)
 - `js/lang-tw.js` – generated Traditional Chinese table
 - `img/` – illustrations, named by their code in the image list (A brand, B era banners, C environments, D icons, E first-choice cards, F era milestones, G–I events, J endings)
+
+## Android app
+
+Download `Humanitas.apk` from the [apk-latest release](https://github.com/MrWengKB/Humanitas/releases/tag/apk-latest) and open it on an Android phone (allow installs from unknown sources). The game is bundled in the app and plays offline. At launch the APK checks for a newer build and shows its update notes; you choose to install or ignore it.
+
+Adding a new `# 更新内容 vX.Y.Z` entry at the top of `version-history.md` and pushing to main makes GitHub Actions build two versions:
+
+- `Humanitas.apk` (direct): with the update check and Google Analytics.
+- `Humanitas.aab` (play): for Google Play, with no update check and no Google Analytics.
+
+Both are signed with the upload key in the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Store assets and Play listing instructions are in `play-store/`, and the privacy policy is `privacy.html`.
 
 ## Adding images
 

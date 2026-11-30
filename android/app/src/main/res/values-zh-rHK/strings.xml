@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">人類文明</string>
+    <string name="update_title">發現新版本</string>
+    <string name="update_body">《人類文明》有新版本可以下載。</string>
+    <string name="update_current">目前版本：v%1$s</string>
+    <string name="update_latest">最新版本：v%1$s</string>
+    <string name="update_ask">是否下載並安裝？下載完成後點開 APK 安裝，就會直接覆蓋舊版本，存檔會保留。</string>
+    <string name="update_yes">下載安裝</string>
+    <string name="update_no">以後再說</string>
+    <string name="export_done">存檔已匯出</string>
+    <string name="export_fail">無法儲存檔案</string>
+</resources>

@@ -792,10 +792,12 @@
       const a = e.target.closest("[data-a]"); if (!a) return;
       if (a.dataset.a === "back") back();
       if (a.dataset.a === "dl") {
+        const fname = "humanitas-saves-" + new Date().toISOString().slice(0, 10) + ".json";
+        if (window.HumanitasAndroid) { window.HumanitasAndroid.saveFile(fname, H.exportAll()); return; }
         const blob = new Blob([H.exportAll()], { type: "application/json" });
         const u = URL.createObjectURL(blob);
         const link = document.createElement("a");
-        link.href = u; link.download = "humanitas-saves-" + new Date().toISOString().slice(0, 10) + ".json";
+        link.href = u; link.download = fname;
         document.body.appendChild(link); link.click(); link.remove();
         setTimeout(() => URL.revokeObjectURL(u), 2000);
       }
@@ -852,4 +854,15 @@
     H.music.apply();
   }
   H.ui.applySettings = applySettings;
+
+  // Android app back button: close a dialog or drawer, go back a page, or open the menu in a game.
+  // Returns false when there is nothing to go back to, and the app then closes.
+  H.ui.androidBack = function () {
+    const m = document.querySelector(".modal-back, .drawer-back");
+    if (m) { m.remove(); return true; }
+    const b = document.querySelector('[data-a="back"]');
+    if (b) { b.click(); return true; }
+    if (document.querySelector('[data-a="menu"]')) { openMenu(); return true; }
+    return false;
+  };
 })();
