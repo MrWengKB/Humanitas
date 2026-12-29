@@ -54,14 +54,14 @@ jobs:
 
       - name: 重命名
         run: |
-          cp android/app/build/outputs/apk/direct/release/app-direct-release.apk Humanitas.apk
-          ls -la Humanitas.apk
+          cp android/app/build/outputs/apk/direct/release/app-direct-release.apk Humanitas_latest.apk
+          ls -la Humanitas_latest.apk
 
       - name: 保存为构建产物
         uses: actions/upload-artifact@v4
         with:
           name: Humanitas-android
-          path: Humanitas.apk
+          path: Humanitas_latest.apk
 
       - name: 发布到 Releases（APK 可直接下载）
         env:
@@ -73,13 +73,13 @@ jobs:
           {
             echo "第 ${{ github.run_number }} 次构建。"
             echo
-            echo "- **Humanitas.apk**：手机直接下载安装（需要允许安装未知来源应用），离线也能玩。Download and install on an Android phone (allow installs from unknown sources)."
+            echo "- **Humanitas_latest.apk**：手机直接下载安装（需要允许安装未知来源应用），离线也能玩。Download and install on an Android phone (allow installs from unknown sources)."
             echo
             cat latest-notes.md
           } > release-notes.md
 
           gh release delete apk-latest --cleanup-tag -y || true
-          gh release create apk-latest Humanitas.apk \
+          gh release create apk-latest Humanitas_latest.apk \
             --title "Humanitas ${VERSION:-latest}" \
             --notes-file release-notes.md \
             --latest
